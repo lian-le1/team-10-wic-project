@@ -1,6 +1,6 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { cn } from '../../lib/cn'
-import { fieldControlClasses, fieldLabelClasses, type FieldTone } from './fieldStyles'
+import { fieldControlClasses, fieldHeightClasses, fieldLabelClasses, type FieldTone } from './fieldStyles'
 
 /** A labeled text input with an optional hint below it. */
 export default function TextField({
@@ -30,7 +30,7 @@ export default function TextField({
         ref={ref}
         id={id}
         aria-describedby={hint ? hintId : undefined}
-        className={fieldControlClasses[tone]}
+        className={cn(fieldControlClasses[tone], fieldHeightClasses[tone])}
         {...inputProps}
       />
       {hint && (

@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout.tsx'
+import AddMedicationPage from './pages/AddMedicationPage.tsx'
 import Layout from './components/Layout.tsx'
 import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
 import FamilyManagementPage from './pages/FamilyManagementPage.tsx'
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="calendar" element={<FamilyCalendarPage />} />
         <Route path="manage" element={<FamilyManagementPage />} />
         <Route path="medications" element={<MedicationInventoryPage />} />
+        <Route path="medications/new" element={<AddMedicationPage />} />
       </Route>
 
       <Route element={<Layout />}>

@@ -109,10 +109,14 @@ export default function MedicationInventoryPage() {
             {activeCount} active medications · {family.memberIds.length} family members · One shared place
           </p>
         </div>
-        {/* There's no add-medication flow yet; wire this up when it exists. */}
-        <Button size="md" icon={<Icon src={plusIcon} />}>
+        {/* Pre-selects the filtered person on the form */}
+        <ButtonLink
+          href={filter === 'all' ? '/medications/new' : `/medications/new?member=${filter}`}
+          size="md"
+          icon={<Icon src={plusIcon} />}
+        >
           Add medication
-        </Button>
+        </ButtonLink>
       </div>
 
       <FilterPills

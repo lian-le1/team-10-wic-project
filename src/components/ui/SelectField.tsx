@@ -1,17 +1,20 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
-import { fieldControlClasses, fieldLabelClasses, type FieldTone } from './fieldStyles'
+import { fieldControlClasses, fieldHeightClasses, fieldLabelClasses, type FieldTone } from './fieldStyles'
 
 /** A labeled native <select>, styled to match TextField. */
 export default function SelectField({
   label,
   options,
+  placeholder,
   tone = 'default',
   className,
   ...selectProps
 }: {
   label: ReactNode
   options: { value: string; label: string }[]
+  /** Unselectable first option, e.g. "Select family member". Pair with defaultValue="" */
+  placeholder?: string
   tone?: FieldTone
   className?: string
 } & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'children'>) {
@@ -23,7 +26,16 @@ export default function SelectField({
         {label}
       </label>
       <div className="relative">
-        <select id={id} className={cn(fieldControlClasses[tone], 'appearance-none pr-10')} {...selectProps}>
+        <select
+          id={id}
+          className={cn(fieldControlClasses[tone], fieldHeightClasses[tone], 'appearance-none pr-10')}
+          {...selectProps}
+        >
+          {placeholder && (
+            <option value="" disabled>
+              {placeholder}
+            </option>
+          )}
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

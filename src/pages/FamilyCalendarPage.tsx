@@ -2,7 +2,7 @@ import { useState } from 'react'
 import chevronLeftIcon from '../assets/icons/chevron-left.svg'
 import chevronRightIcon from '../assets/icons/chevron-right.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
-import { Button } from '../components/ui/Button'
+import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
@@ -105,10 +105,9 @@ export default function FamilyCalendarPage() {
           </h1>
           <p className="text-label leading-[1.6] text-ink-soft">A shared view of your family's medication schedule.</p>
         </div>
-        {/* There's no add-medication flow yet; wire this up when it exists. */}
-        <Button size="md" icon={<Icon src={plusIcon} />} className="shadow-button">
+        <ButtonLink href="/medications/new" size="md" icon={<Icon src={plusIcon} />} className="shadow-button">
           Add medication
-        </Button>
+        </ButtonLink>
       </div>
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
