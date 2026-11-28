@@ -21,7 +21,7 @@ import Icon from './ui/Icon'
 const navItems = [
   { to: '/family', label: 'Family overview', icon: houseIcon, end: true },
   { to: '/calendar', label: 'Family calendar', icon: calendarIcon },
-  { to: '/family/manage', label: 'Family management', icon: usersIcon },
+  { to: '/manage', label: 'Family management', icon: usersIcon },
   { to: '/family/medications', label: 'Medication inventory', icon: pillIcon },
 ]
 

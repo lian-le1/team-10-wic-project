@@ -14,10 +14,10 @@ CareCapsule is a family caregiving app that helps families coordinate medication
 - `src/pages/` — page-level components, one per route
 - `src/components/` — app-level shared components (`Layout.tsx` for the public site, `AppLayout.tsx` for the logged-in app's sidebar + utility bar, `SiteHeader.tsx`, `SiteFooter.tsx`, `Logo.tsx`)
 - `src/data/placeholder.ts` — all placeholder data for the logged-in app (family, members, medications, doses, check-ins); replace with Supabase queries returning the same types
-- `src/components/ui/` — reusable building blocks: `Button`/`ButtonLink`, `Card`, `Chip`, `Avatar`, `IconBadge`, `Icon`, `Container`, `SectionHeading`, `Accordion`
+- `src/components/ui/` — reusable building blocks: `Button`/`ButtonLink`, `Card`, `Chip`, `Avatar`, `IconBadge`, `Icon`, `Container`, `SectionHeading`, `Accordion`, `TextField`, `SelectField` (shared field styles in `fieldStyles.ts`)
 - `src/assets/` — icons and images exported from Figma
 - `src/index.css` — design tokens in the Tailwind `@theme` block (colors, Nunito font, type scale, spacing, radius, shadows), taken from the Figma Welcome frame. Use these utilities (`bg-primary`, `text-ink`, `rounded-card`, `text-headline`, …) instead of hard-coded values
-- `src/App.tsx` — route definitions (`/` is `WelcomePage`; logged-in screens (`/family`, `/calendar`, …) share the pathless `AppLayout` route)
+- `src/App.tsx` — route definitions (`/` is `WelcomePage`; logged-in screens (`/family`, `/calendar`, `/manage`, …) share the pathless `AppLayout` route)
 - `public/` — static assets served as-is
 - `reference/original-index.html` — a teammate's earlier static HTML version, kept for reference only; it is not part of the build
 

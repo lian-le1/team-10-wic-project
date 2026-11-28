@@ -2,14 +2,17 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link } from 'react-router'
 import { cn } from '../../lib/cn'
 
-type Variant = 'primary' | 'cobalt' | 'outline' | 'inverse'
+type Variant = 'primary' | 'cobalt' | 'cornflower' | 'outline' | 'quiet' | 'inverse'
 type Size = 'sm' | 'md' | 'lg' | 'xl'
 
 const variantClasses: Record<Variant, string> = {
   primary: 'bg-primary font-bold text-white hover:brightness-95 focus-visible:outline-primary',
   cobalt: 'bg-cobalt font-bold text-white hover:brightness-95 focus-visible:outline-cobalt',
+  cornflower: 'bg-cornflower-500 font-bold text-white hover:brightness-95 focus-visible:outline-cornflower-500',
   outline:
     'border border-primary bg-white font-bold text-primary hover:bg-mint-50 focus-visible:outline-primary',
+  /** Secondary action next to a primary button, e.g. "Decline" */
+  quiet: 'border border-mint-line bg-white font-bold text-primary hover:bg-mint-50 focus-visible:outline-primary',
   // White pill used on the teal gradient band
   inverse: 'bg-white font-extrabold text-primary hover:bg-mint-50 focus-visible:outline-white',
 }

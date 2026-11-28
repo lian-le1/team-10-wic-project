@@ -3,6 +3,7 @@ import AppLayout from './components/AppLayout.tsx'
 import Layout from './components/Layout.tsx'
 import ComingSoonPage from './pages/ComingSoonPage.tsx'
 import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
+import FamilyManagementPage from './pages/FamilyManagementPage.tsx'
 import FamilyOverviewPage from './pages/FamilyOverviewPage.tsx'
 import JoinPage from './pages/JoinPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -20,7 +21,7 @@ export default function App() {
       <Route element={<AppLayout />}>
         <Route path="family" element={<FamilyOverviewPage />} />
         <Route path="calendar" element={<FamilyCalendarPage />} />
-        <Route path="family/manage" element={<ComingSoonPage title="Family management" />} />
+        <Route path="manage" element={<FamilyManagementPage />} />
         <Route path="family/medications" element={<ComingSoonPage title="Medication inventory" />} />
       </Route>
 

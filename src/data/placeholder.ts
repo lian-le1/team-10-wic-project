@@ -11,6 +11,8 @@ export type Member = {
   firstName: string
   lastName: string
   role: 'coordinator' | 'member'
+  /** How the family refers to them, e.g. "Dad" */
+  relationship?: string
   /** Dot color for this person on the family calendar */
   calendarColor: CalendarColor
 }
@@ -21,6 +23,19 @@ export type Family = {
   id: string
   name: string
   memberIds: string[]
+  /** Code people enter on the Join screen to ask to join */
+  inviteCode: string
+  createdByMemberId: string
+}
+
+/** Someone who used the family code and is waiting for the coordinator to accept them. */
+export type PendingJoinRequest = {
+  id: string
+  fullName: string
+  email: string
+  /** ISO date-time */
+  requestedAt: string
+  inviteCode: string
 }
 
 export type Medication = {
@@ -68,10 +83,10 @@ export type CheckIn = {
 export const now = new Date('2026-10-26T10:30:00')
 
 export const members: Member[] = [
-  { id: 'david', firstName: 'David', lastName: 'Morgan', role: 'member', calendarColor: 'teal' },
-  { id: 'olivia', firstName: 'Olivia', lastName: 'Morgan', role: 'member', calendarColor: 'dusk' },
+  { id: 'david', firstName: 'David', lastName: 'Morgan', role: 'member', relationship: 'Dad', calendarColor: 'teal' },
+  { id: 'olivia', firstName: 'Olivia', lastName: 'Morgan', role: 'member', relationship: 'Mum', calendarColor: 'dusk' },
   { id: 'emma', firstName: 'Emma', lastName: 'Morgan', role: 'coordinator', calendarColor: 'bronze' },
-  { id: 'leo', firstName: 'Leo', lastName: 'Morgan', role: 'member', calendarColor: 'cornflower' },
+  { id: 'leo', firstName: 'Leo', lastName: 'Morgan', role: 'member', relationship: 'Brother', calendarColor: 'cornflower' },
 ]
 
 /** The signed-in member */
@@ -81,7 +96,19 @@ export const family: Family = {
   id: 'morgan',
   name: 'Morgan family',
   memberIds: members.map((member) => member.id),
+  inviteCode: 'MORGAN-26',
+  createdByMemberId: 'emma',
 }
+
+export const pendingJoinRequests: PendingJoinRequest[] = [
+  {
+    id: 'r1',
+    fullName: 'Sophie Lane',
+    email: 'sophie.lane@example.com',
+    requestedAt: '2026-10-26T10:20:00',
+    inviteCode: 'MORGAN-26',
+  },
+]
 
 export const medications: Medication[] = [
   { id: 'lisinopril', memberId: 'david', name: 'Lisinopril', strength: '10 mg', asNeeded: false },
