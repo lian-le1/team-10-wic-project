@@ -34,6 +34,7 @@
 
   /* Colors: blues */
   --color-cornflower-50: #eaf3fd;
+  --color-cornflower-100: #d8e9fb; /* today on the calendar */
   --color-cornflower-300: #9abde5;
   --color-cornflower-400: #69a1e4;
   --color-cornflower-500: #6a9ed8;
@@ -43,6 +44,9 @@
   --color-blue-200: #bfdbfe; /* blue panel borders */
   --color-blue-300: #93c5fd; /* blue badge borders */
   --color-blue-400: #60a5fa; /* secondary copy on blue screens */
+  /* Colors: people on the family calendar (dots and legend) */
+  --color-dusk: #54758b;
+  --color-bronze: #8a693a;
   --color-mist-50: #f0f7fa;
   --color-mist-100: #d8edf5;
   --color-mist-500: #6ba5c0;
@@ -109,6 +113,8 @@
   /* Shadows */
   --shadow-float: 0 16px 40px 0 rgb(61 189 160 / 0.19);
   --shadow-card: 0 16px 48px 0 rgb(61 189 160 / 0.09);
+  --shadow-button: 0 8px 20px 0 rgb(61 189 160 / 0.2);
+  --shadow-pill: 0 6px 16px 0 rgb(61 189 160 / 0.2);
   --shadow-raised: 0 8px 24px 0 rgb(37 99 235 / 0.08), 0 16px 48px 0 rgb(61 189 160 / 0.09);
 
   /* Text shadow on large auth-screen headings */

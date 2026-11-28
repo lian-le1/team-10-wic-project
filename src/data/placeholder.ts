@@ -11,7 +11,11 @@ export type Member = {
   firstName: string
   lastName: string
   role: 'coordinator' | 'member'
+  /** Dot color for this person on the family calendar */
+  calendarColor: CalendarColor
 }
+
+export type CalendarColor = 'teal' | 'dusk' | 'bronze' | 'cornflower'
 
 export type Family = {
   id: string
@@ -39,6 +43,15 @@ export type ScheduledDose = {
   status: DoseStatus
 }
 
+/** A recurring daily dose: the calendar's events are generated from these. */
+export type DoseSchedule = {
+  medicationId: string
+  /** 24-hour "HH:MM" */
+  time: string
+  /** First day ("YYYY-MM-DD") this dose is on the calendar */
+  startsOn: string
+}
+
 export type CheckIn = {
   id: string
   memberId: string
@@ -55,10 +68,10 @@ export type CheckIn = {
 export const now = new Date('2026-10-26T10:30:00')
 
 export const members: Member[] = [
-  { id: 'emma', firstName: 'Emma', lastName: 'Morgan', role: 'coordinator' },
-  { id: 'david', firstName: 'David', lastName: 'Morgan', role: 'member' },
-  { id: 'olivia', firstName: 'Olivia', lastName: 'Morgan', role: 'member' },
-  { id: 'leo', firstName: 'Leo', lastName: 'Morgan', role: 'member' },
+  { id: 'david', firstName: 'David', lastName: 'Morgan', role: 'member', calendarColor: 'teal' },
+  { id: 'olivia', firstName: 'Olivia', lastName: 'Morgan', role: 'member', calendarColor: 'dusk' },
+  { id: 'emma', firstName: 'Emma', lastName: 'Morgan', role: 'coordinator', calendarColor: 'bronze' },
+  { id: 'leo', firstName: 'Leo', lastName: 'Morgan', role: 'member', calendarColor: 'cornflower' },
 ]
 
 /** The signed-in member */
@@ -79,14 +92,42 @@ export const medications: Medication[] = [
   { id: 'albuterol', memberId: 'leo', name: 'Albuterol', strength: '90 mcg', asNeeded: true },
 ]
 
-export const todaysDoses: ScheduledDose[] = [
-  { id: 'd1', medicationId: 'lisinopril', dueAt: '2026-10-26T08:00:00', status: 'taken' },
-  { id: 'd2', medicationId: 'metformin', dueAt: '2026-10-26T08:00:00', status: 'taken' },
-  { id: 'd3', medicationId: 'vitamin-d3', dueAt: '2026-10-26T09:00:00', status: 'taken' },
-  { id: 'd4', medicationId: 'ferrous-sulfate', dueAt: '2026-10-26T12:00:00', status: 'upcoming' },
-  { id: 'd5', medicationId: 'metformin', dueAt: '2026-10-26T18:00:00', status: 'upcoming' },
-  { id: 'd6', medicationId: 'cetirizine', dueAt: '2026-10-26T20:00:00', status: 'upcoming' },
+/** Daily schedule, sorted by time. As-needed medications (Leo's Albuterol) have no entries. */
+export const doseSchedules: DoseSchedule[] = [
+  { medicationId: 'lisinopril', time: '08:00', startsOn: '2026-10-01' },
+  { medicationId: 'metformin', time: '08:00', startsOn: '2026-10-01' },
+  { medicationId: 'vitamin-d3', time: '09:00', startsOn: '2026-10-01' },
+  { medicationId: 'ferrous-sulfate', time: '12:00', startsOn: '2026-10-01' },
+  { medicationId: 'metformin', time: '18:00', startsOn: '2026-10-01' },
+  { medicationId: 'cetirizine', time: '20:00', startsOn: '2026-10-01' },
 ]
+
+/** "YYYY-MM-DD" in local time */
+export function dateKey(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/**
+ * The calendar's dose events for one day. Doses due before `now` count as
+ * taken, the rest as upcoming. With Supabase this becomes a query on a doses table.
+ */
+export function dosesForDate(date: Date): ScheduledDose[] {
+  const day = dateKey(date)
+  return doseSchedules
+    .filter((schedule) => schedule.startsOn <= day)
+    .map((schedule, index) => {
+      const dueAt = `${day}T${schedule.time}:00`
+      return {
+        id: `${day}-${index}`,
+        medicationId: schedule.medicationId,
+        dueAt,
+        status: new Date(dueAt) < now ? 'taken' : 'upcoming',
+      }
+    })
+}
+
+export const todaysDoses = dosesForDate(now)
 
 export const todaysCheckIns: CheckIn[] = [
   { id: 'c1', memberId: 'david', sentAt: '2026-10-26T08:05:00', message: 'Morning meds taken. Feeling good!' },
