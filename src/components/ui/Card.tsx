@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
-type Tone = 'default' | 'soft' | 'mint' | 'surface' | 'cornflower' | 'cobalt'
+type Tone = 'default' | 'soft' | 'mint' | 'tint' | 'surface' | 'cornflower' | 'cobalt'
 type Size = 'sm' | 'panel' | 'md' | 'lg'
 type Shadow = 'none' | 'card' | 'float' | 'raised'
 
@@ -9,6 +9,7 @@ const toneClasses: Record<Tone, string> = {
   default: 'border-primary bg-white',
   soft: 'border-mint-200 bg-white',
   mint: 'border-mint-200 bg-mint-100',
+  tint: 'border-mint-200 bg-mint-50',
   surface: 'border-primary bg-surface',
   cornflower: 'border-cornflower-300 bg-cornflower-50',
   cobalt: 'border-cobalt bg-white',

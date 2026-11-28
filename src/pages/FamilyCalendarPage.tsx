@@ -4,6 +4,7 @@ import chevronRightIcon from '../assets/icons/chevron-right.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
 import { Button } from '../components/ui/Button'
 import Card from '../components/ui/Card'
+import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
 import {
   dateKey,
@@ -111,7 +112,7 @@ export default function FamilyCalendarPage() {
       </div>
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <PersonFilter value={filter} onChange={setFilter} />
+        <FilterPills label="Show medications for" options={filterOptions} value={filter} onChange={setFilter} />
         <ViewToggle value={view} onChange={setView} />
       </div>
 
@@ -222,34 +223,6 @@ function IconButton({ icon, label, onClick }: { icon: string; label: string; onC
     >
       <Icon src={icon} />
     </button>
-  )
-}
-
-function PersonFilter({ value, onChange }: { value: Filter; onChange: (value: Filter) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Show medications for" className="flex flex-wrap gap-2">
-      {filterOptions.map((option) => {
-        const checked = value === option.value
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              'rounded-full px-4 py-2.5 text-caption transition',
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-              checked
-                ? 'bg-primary font-bold text-white shadow-pill'
-                : 'border border-mint-line bg-surface text-ink-soft hover:bg-mint-50',
-            )}
-          >
-            {option.label}
-          </button>
-        )
-      })}
-    </div>
   )
 }
 

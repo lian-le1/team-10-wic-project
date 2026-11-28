@@ -1,7 +1,7 @@
 import { cn } from '../../lib/cn'
 
 type Tone = 'mint' | 'mint-strong' | 'self' | 'primary' | 'quiet' | 'mist' | 'blue'
-type Size = 'xs' | 'sm' | 'md' | 'lg' | 'profile'
+type Size = 'xs' | 'sm' | 'md' | 'person' | 'lg' | 'profile'
 
 const toneClasses: Record<Tone, string> = {
   mint: 'bg-mint-100 text-primary',
@@ -19,6 +19,8 @@ const sizeClasses: Record<Size, string> = {
   xs: 'size-8 text-caption',
   sm: 'size-8.5 text-caption',
   md: 'size-10 text-caption',
+  /** Person heading on the medication inventory */
+  person: 'size-11 text-body-lg',
   lg: 'size-12 text-base',
   /** Large initials on member and applicant cards */
   profile: 'size-12 text-title',

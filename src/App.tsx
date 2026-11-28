@@ -1,11 +1,11 @@
 import { Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout.tsx'
 import Layout from './components/Layout.tsx'
-import ComingSoonPage from './pages/ComingSoonPage.tsx'
 import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
 import FamilyManagementPage from './pages/FamilyManagementPage.tsx'
 import FamilyOverviewPage from './pages/FamilyOverviewPage.tsx'
 import JoinPage from './pages/JoinPage.tsx'
+import MedicationInventoryPage from './pages/MedicationInventoryPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import RequestSentPage from './pages/RequestSentPage.tsx'
 import WelcomePage from './pages/WelcomePage.tsx'
@@ -22,7 +22,7 @@ export default function App() {
         <Route path="family" element={<FamilyOverviewPage />} />
         <Route path="calendar" element={<FamilyCalendarPage />} />
         <Route path="manage" element={<FamilyManagementPage />} />
-        <Route path="family/medications" element={<ComingSoonPage title="Medication inventory" />} />
+        <Route path="medications" element={<MedicationInventoryPage />} />
       </Route>
 
       <Route element={<Layout />}>

@@ -44,8 +44,40 @@ export type Medication = {
   name: string
   /** e.g. "10 mg" or "1,000 IU" */
   strength: string
+  /** e.g. "Tablet", "Inhaler" */
+  form: string
   /** Taken only when needed, so it never appears on the daily schedule */
   asNeeded: boolean
+  /** Directions as written on the pharmacy label */
+  label: string
+  /** "YYYY-MM-DD" */
+  startDate: string
+  /** "YYYY-MM-DD"; undefined means ongoing */
+  endDate?: string
+  /** "YYYY-MM-DD" from the package */
+  expirationDate: string
+  supply: { remaining: number; unit: string }
+  lastReviewed: { on: string; byMemberId: string }
+}
+
+/** A clinician the family can contact about someone's medications. */
+export type CareContact = {
+  id: string
+  name: string
+  role: string
+  phone: string
+  /** Members this contact looks after */
+  memberIds: string[]
+}
+
+/** A side effect or concern saved to raise with the care team. */
+export type HealthNote = {
+  id: string
+  memberId: string
+  medicationId?: string
+  /** ISO date-time */
+  createdAt: string
+  text: string
 }
 
 export type DoseStatus = 'taken' | 'upcoming'
@@ -56,6 +88,8 @@ export type ScheduledDose = {
   /** ISO date-time the dose is due */
   dueAt: string
   status: DoseStatus
+  /** ISO date-time it was actually taken, when known */
+  takenAt?: string
 }
 
 /** A recurring daily dose: the calendar's events are generated from these. */
@@ -86,7 +120,14 @@ export const members: Member[] = [
   { id: 'david', firstName: 'David', lastName: 'Morgan', role: 'member', relationship: 'Dad', calendarColor: 'teal' },
   { id: 'olivia', firstName: 'Olivia', lastName: 'Morgan', role: 'member', relationship: 'Mum', calendarColor: 'dusk' },
   { id: 'emma', firstName: 'Emma', lastName: 'Morgan', role: 'coordinator', calendarColor: 'bronze' },
-  { id: 'leo', firstName: 'Leo', lastName: 'Morgan', role: 'member', relationship: 'Brother', calendarColor: 'cornflower' },
+  {
+    id: 'leo',
+    firstName: 'Leo',
+    lastName: 'Morgan',
+    role: 'member',
+    relationship: 'Brother',
+    calendarColor: 'cornflower',
+  },
 ]
 
 /** The signed-in member */
@@ -110,14 +151,115 @@ export const pendingJoinRequests: PendingJoinRequest[] = [
   },
 ]
 
+const reviewedByEmma = { on: '2026-10-20', byMemberId: 'emma' }
+
 export const medications: Medication[] = [
-  { id: 'lisinopril', memberId: 'david', name: 'Lisinopril', strength: '10 mg', asNeeded: false },
-  { id: 'metformin', memberId: 'david', name: 'Metformin', strength: '500 mg', asNeeded: false },
-  { id: 'vitamin-d3', memberId: 'olivia', name: 'Vitamin D3', strength: '1,000 IU', asNeeded: false },
-  { id: 'cetirizine', memberId: 'olivia', name: 'Cetirizine', strength: '10 mg', asNeeded: false },
-  { id: 'ferrous-sulfate', memberId: 'emma', name: 'Ferrous sulfate', strength: '325 mg', asNeeded: false },
-  { id: 'albuterol', memberId: 'leo', name: 'Albuterol', strength: '90 mcg', asNeeded: true },
+  {
+    id: 'lisinopril',
+    memberId: 'david',
+    name: 'Lisinopril',
+    strength: '10 mg',
+    form: 'Tablet',
+    asNeeded: false,
+    label: '1 tablet daily',
+    startDate: '2026-10-01',
+    expirationDate: '2027-03-31',
+    supply: { remaining: 24, unit: 'tablets' },
+    lastReviewed: reviewedByEmma,
+  },
+  {
+    id: 'metformin',
+    memberId: 'david',
+    name: 'Metformin',
+    strength: '500 mg',
+    form: 'Tablet',
+    asNeeded: false,
+    label: '1 tablet twice daily with meals',
+    startDate: '2026-10-01',
+    expirationDate: '2027-05-31',
+    supply: { remaining: 46, unit: 'tablets' },
+    lastReviewed: reviewedByEmma,
+  },
+  {
+    id: 'vitamin-d3',
+    memberId: 'olivia',
+    name: 'Vitamin D3',
+    strength: '1,000 IU',
+    form: 'Softgel',
+    asNeeded: false,
+    label: '1 softgel daily with food',
+    startDate: '2026-10-01',
+    expirationDate: '2027-08-31',
+    supply: { remaining: 58, unit: 'softgels' },
+    lastReviewed: reviewedByEmma,
+  },
+  {
+    id: 'cetirizine',
+    memberId: 'olivia',
+    name: 'Cetirizine',
+    strength: '10 mg',
+    form: 'Tablet',
+    asNeeded: false,
+    label: '1 tablet once daily',
+    startDate: '2026-10-01',
+    endDate: '2026-11-30',
+    expirationDate: '2027-01-31',
+    supply: { remaining: 12, unit: 'tablets' },
+    lastReviewed: reviewedByEmma,
+  },
+  {
+    id: 'ferrous-sulfate',
+    memberId: 'emma',
+    name: 'Ferrous sulfate',
+    strength: '325 mg',
+    form: 'Tablet',
+    asNeeded: false,
+    label: '1 tablet daily',
+    startDate: '2026-10-01',
+    endDate: '2026-12-31',
+    expirationDate: '2027-06-30',
+    supply: { remaining: 30, unit: 'tablets' },
+    lastReviewed: reviewedByEmma,
+  },
+  {
+    id: 'albuterol',
+    memberId: 'leo',
+    name: 'Albuterol',
+    strength: '90 mcg',
+    form: 'Inhaler',
+    asNeeded: true,
+    label: '2 puffs every 4–6 hours as needed',
+    startDate: '2026-09-15',
+    expirationDate: '2027-09-30',
+    supply: { remaining: 140, unit: 'puffs' },
+    lastReviewed: reviewedByEmma,
+  },
 ]
+
+export const careContacts: CareContact[] = [
+  {
+    id: 'shah',
+    name: 'Dr. Priya Shah',
+    role: 'Primary care',
+    phone: '(202) 555-0142',
+    memberIds: ['david', 'olivia', 'emma'],
+  },
+  { id: 'reyes', name: 'Dr. Marcus Reyes', role: 'Pulmonology', phone: '(202) 555-0187', memberIds: ['leo'] },
+]
+
+/** Saved concerns. Empty for now: the inventory screen starts with "No issues shared yet". */
+export const healthNotes: HealthNote[] = []
+
+/** When today's taken doses were actually logged (they're otherwise assumed taken on time). */
+export const doseLog: { medicationId: string; dueAt: string; takenAt: string }[] = [
+  { medicationId: 'lisinopril', dueAt: '2026-10-26T08:00:00', takenAt: '2026-10-26T08:05:00' },
+  { medicationId: 'metformin', dueAt: '2026-10-26T08:00:00', takenAt: '2026-10-26T08:05:00' },
+  { medicationId: 'vitamin-d3', dueAt: '2026-10-26T09:00:00', takenAt: '2026-10-26T09:10:00' },
+]
+
+// Lookups, so screens don't repeat `.find` everywhere.
+export const memberById = (id: string) => members.find((member) => member.id === id)!
+export const medicationById = (id: string) => medications.find((medication) => medication.id === id)!
 
 /** Daily schedule, sorted by time. As-needed medications (Leo's Albuterol) have no entries. */
 export const doseSchedules: DoseSchedule[] = [
@@ -137,22 +279,33 @@ export function dateKey(date: Date) {
 
 /**
  * The calendar's dose events for one day. Doses due before `now` count as
- * taken, the rest as upcoming. With Supabase this becomes a query on a doses table.
+ * taken (at the logged time, or on time), the rest as upcoming. Medications
+ * past their end date drop off. With Supabase this becomes a query on a doses table.
  */
 export function dosesForDate(date: Date): ScheduledDose[] {
   const day = dateKey(date)
   return doseSchedules
-    .filter((schedule) => schedule.startsOn <= day)
+    .filter((schedule) => {
+      const { endDate } = medicationById(schedule.medicationId)
+      return schedule.startsOn <= day && (!endDate || day <= endDate)
+    })
     .map((schedule, index) => {
       const dueAt = `${day}T${schedule.time}:00`
+      const taken = new Date(dueAt) < now
+      const logged = doseLog.find((entry) => entry.medicationId === schedule.medicationId && entry.dueAt === dueAt)
       return {
         id: `${day}-${index}`,
         medicationId: schedule.medicationId,
         dueAt,
-        status: new Date(dueAt) < now ? 'taken' : 'upcoming',
+        status: taken ? 'taken' : 'upcoming',
+        takenAt: taken ? (logged?.takenAt ?? dueAt) : undefined,
       }
     })
 }
+
+/** On the medication list today: started, and not past its end date. */
+export const isActiveMedication = (medication: Medication) =>
+  medication.startDate <= dateKey(now) && (!medication.endDate || dateKey(now) <= medication.endDate)
 
 export const todaysDoses = dosesForDate(now)
 
@@ -162,7 +315,4 @@ export const todaysCheckIns: CheckIn[] = [
   { id: 'c3', memberId: 'emma', sentAt: '2026-10-26T10:15:00', message: 'Here if anyone needs me.' },
 ]
 
-// Lookups, so screens don't repeat `.find` everywhere.
-export const memberById = (id: string) => members.find((member) => member.id === id)!
-export const medicationById = (id: string) => medications.find((medication) => medication.id === id)!
 export const currentMember = memberById(currentMemberId)

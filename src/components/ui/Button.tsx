@@ -36,7 +36,7 @@ type StyleProps = {
 function buttonClasses(variant: Variant, size: Size, className?: string) {
   return cn(
     'inline-flex items-center justify-center gap-2.25 rounded-full whitespace-nowrap transition',
-    'focus-visible:outline-2 focus-visible:outline-offset-2',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
     variantClasses[variant],
     sizeClasses[size],
     className,

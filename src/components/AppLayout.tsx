@@ -22,7 +22,7 @@ const navItems = [
   { to: '/family', label: 'Family overview', icon: houseIcon, end: true },
   { to: '/calendar', label: 'Family calendar', icon: calendarIcon },
   { to: '/manage', label: 'Family management', icon: usersIcon },
-  { to: '/family/medications', label: 'Medication inventory', icon: pillIcon },
+  { to: '/medications', label: 'Medication inventory', icon: pillIcon },
 ]
 
 const currentMemberName = `${currentMember.firstName} ${currentMember.lastName}`
