@@ -12,9 +12,11 @@
   /* Colors: greens */
   --color-canvas: #f5faf7; /* page background */
   --color-canvas-tint: #f0fbf9; /* end of the auth-screen page gradient */
+  --color-surface: #f7fbfa; /* app sidebar and quiet cards */
   --color-mint-50: #eaf8f4; /* tinted section, list rows */
   --color-mint-100: #d4f0e8; /* chips, icon tiles */
   --color-mint-200: #c5e8dc; /* stronger chips, dividers */
+  --color-mint-300: #b8dccc; /* progress track */
   --color-mint-line: #bfe7e0; /* input and panel borders */
   --color-mint-divider: #d7ece7; /* hairline dividers */
   --color-primary: #3dbda0; /* buttons, links, most headings */
@@ -23,6 +25,8 @@
   /* Colors: text */
   --color-ink: #1a3d35; /* strongest headings */
   --color-ink-muted: #3a7a6a; /* supporting copy */
+  --color-ink-soft: #5a7a72; /* labels and secondary copy in the app */
+  --color-ink-subtle: #7aada3; /* timestamps and table labels */
   --color-ink-faint: #a8c8c2; /* fine print */
   --color-cobalt: #2563eb; /* body copy and text links */
   --color-navy: #1e3a8a; /* headings on the blue "Request sent" screen */
@@ -58,6 +62,10 @@
   --text-headline--line-height: normal;
   --text-headline-sm: 36px;
   --text-headline-sm--line-height: 1.2;
+  --text-headline-xs: 32px; /* app page titles */
+  --text-headline-xs--line-height: normal;
+  --text-metric: 30px; /* big numbers on summary cards */
+  --text-metric--line-height: normal;
   --text-quote: 30px;
   --text-quote--line-height: 1.5;
   --text-title-lg: 26px;
@@ -80,6 +88,8 @@
   --text-eyebrow--line-height: normal;
   --text-micro: 11px;
   --text-micro--line-height: normal;
+  --text-tiny: 10px;
+  --text-tiny--line-height: normal;
 
   /* Spacing: the default 4px step matches Figma; plus named page spacing */
   --spacing-gutter: 80px; /* desktop side padding for header, hero, footer */

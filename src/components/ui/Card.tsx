@@ -1,19 +1,22 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
-type Tone = 'default' | 'soft' | 'cornflower' | 'cobalt'
-type Size = 'sm' | 'md' | 'lg'
+type Tone = 'default' | 'soft' | 'mint' | 'surface' | 'cornflower' | 'cobalt'
+type Size = 'sm' | 'panel' | 'md' | 'lg'
 type Shadow = 'none' | 'card' | 'float' | 'raised'
 
 const toneClasses: Record<Tone, string> = {
   default: 'border-primary bg-white',
   soft: 'border-mint-200 bg-white',
+  mint: 'border-mint-200 bg-mint-100',
+  surface: 'border-primary bg-surface',
   cornflower: 'border-cornflower-300 bg-cornflower-50',
   cobalt: 'border-cobalt bg-white',
 }
 
 const sizeClasses: Record<Size, string> = {
   sm: 'rounded-popover p-5',
+  panel: 'rounded-popover p-5 sm:p-6',
   md: 'rounded-card p-6 sm:p-8',
   lg: 'rounded-card px-5 py-8 sm:p-12',
 }

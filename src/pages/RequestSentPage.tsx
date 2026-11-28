@@ -10,6 +10,7 @@ import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
+import { initials } from '../lib/initials'
 
 /** What the Join screen passes along in router state after a join request is submitted. */
 export type JoinRequest = {
@@ -30,15 +31,6 @@ const sampleRequest: JoinRequest = {
   familyName: 'Morgan family',
   coordinator: 'Emma Morgan',
   sentAt: new Date().toISOString(),
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
 }
 
 function formatSentAt(iso: string) {
