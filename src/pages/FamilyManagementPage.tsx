@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { Link } from 'react-router'
 import checkIcon from '../assets/icons/check-white.svg'
 import copyIcon from '../assets/icons/copy-cornflower.svg'
 import ellipsisIcon from '../assets/icons/ellipsis.svg'
@@ -195,9 +196,16 @@ function MemberCard({ member }: { member: MemberCardData }) {
         <h3 className="text-body-lg leading-normal font-extrabold text-ink">{member.fullName}</h3>
         <p className="text-caption font-semibold text-ink-subtle">{member.roleLine}</p>
       </div>
-      <p className="text-caption font-semibold text-primary">
-        {member.medicationCount} {member.medicationCount === 1 ? 'medication' : 'medications'}
-      </p>
+      {member.medicationCount > 0 ? (
+        <Link
+          to={`/medications?member=${member.id}`}
+          className="self-start rounded-sm text-caption font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {member.medicationCount} {member.medicationCount === 1 ? 'medication' : 'medications'}
+        </Link>
+      ) : (
+        <p className="text-caption font-semibold text-ink-subtle">No medications yet</p>
+      )}
       <p className={cn('text-micro font-semibold', member.checkIn ? 'text-ink-subtle' : 'text-ink-faint')}>
         {member.checkIn ?? 'Not checked in yet'}
       </p>

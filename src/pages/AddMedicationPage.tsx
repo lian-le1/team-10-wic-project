@@ -108,7 +108,11 @@ export default function AddMedicationPage() {
             <Button type="submit" size="md" icon={<Icon src={checkIcon} />} className="flex-1">
               Save medication
             </Button>
-            <ButtonLink href="/medications" variant="quiet" size="md">
+            <ButtonLink
+              href={preselected ? `/medications?member=${preselected}` : '/medications'}
+              variant="quiet"
+              size="md"
+            >
               Cancel
             </ButtonLink>
           </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import chevronLeftIcon from '../assets/icons/chevron-left.svg'
 import chevronRightIcon from '../assets/icons/chevron-right.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
@@ -401,7 +402,14 @@ function AsNeededNotes({ filter }: { filter: Filter }) {
         <p key={medication.id}>
           {member.firstName} · {medication.name} (as needed)
           <br />
-          No fixed time. View medication details for the recorded plan.
+          No fixed time.{' '}
+          <Link
+            to={`/medications?member=${member.id}&medication=${medication.id}`}
+            className="rounded-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            View medication details
+          </Link>{' '}
+          for the recorded plan.
         </p>
       ))}
     </div>

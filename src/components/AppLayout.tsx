@@ -92,7 +92,7 @@ export default function AppLayout() {
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex min-h-full flex-col gap-8 px-5 pt-8 pb-6">
-      <Logo size="sm" />
+      <Logo size="sm" to="/family" />
 
       {/* Switching families needs Supabase; this shows the active family only for now. */}
       <div className="flex items-center gap-2 rounded-brand-sm bg-mint-100 p-3">
@@ -116,7 +116,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   cn(
                     'flex h-12 items-center gap-3 rounded-segment px-3.5 text-label transition',
                     'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
-                    isActive ? 'bg-mint-100 font-bold text-ink' : 'bg-white font-semibold text-primary hover:bg-mint-50',
+                    isActive
+                      ? 'bg-mint-100 font-bold text-ink'
+                      : 'bg-white font-semibold text-primary hover:bg-mint-50',
                   )
                 }
               >

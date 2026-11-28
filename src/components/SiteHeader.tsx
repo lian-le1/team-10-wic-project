@@ -1,18 +1,20 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import Logo from './Logo'
-import { Button } from './ui/Button'
+import { Button, ButtonLink } from './ui/Button'
 import Container from './ui/Container'
 
 const navLinks = [
-  { label: 'Why CareCapsule', href: '#features' },
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Your privacy', href: '#privacy' },
+  // "/#…" so the links also work from other public pages (e.g. the 404 page)
+  { label: 'Why CareCapsule', href: '/#features' },
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'Your privacy', href: '/#privacy' },
 ]
 
 const linkClasses =
   'text-label font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm'
 
-// "Sign in" and "Bring your family together" have no pages yet; wire them up once auth exists.
+// No sign-in screen yet: "Sign in" goes straight to the family overview until Supabase auth exists.
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
@@ -36,10 +38,12 @@ export default function SiteHeader() {
 
         <div className="flex items-center gap-6">
           <div className="hidden items-center gap-6 md:flex">
-            <button type="button" className={linkClasses}>
+            <Link to="/family" className={linkClasses}>
               Sign in
-            </button>
-            <Button size="md">Bring your family together</Button>
+            </Link>
+            <ButtonLink href="/join" size="md">
+              Bring your family together
+            </ButtonLink>
           </div>
           <Button
             variant="outline"
@@ -67,10 +71,12 @@ export default function SiteHeader() {
               ))}
             </ul>
             <div className="flex flex-col items-start gap-4 md:hidden">
-              <button type="button" className={linkClasses}>
+              <Link to="/family" className={linkClasses} onClick={closeMenu}>
                 Sign in
-              </button>
-              <Button size="md">Bring your family together</Button>
+              </Link>
+              <ButtonLink href="/join" size="md" onClick={closeMenu}>
+                Bring your family together
+              </ButtonLink>
             </div>
           </nav>
         </Container>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import squareCheckIcon from '../assets/icons/square-check.svg'
@@ -79,11 +79,16 @@ function RegistrationForm() {
 
   const navigate = useNavigate()
 
-  // No backend yet: a join request just carries the form details to the Request sent screen.
-  // Creating a new family has no next screen yet, so that path still stops here.
+  // No backend yet. Joining carries the form details to the Request sent screen; creating a
+  // family makes you its coordinator, so you land straight in the family overview.
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (mode !== 'join' || !family) return
+    if (mode === 'create') {
+      navigate('/family')
+      return
+    }
+    // Unknown code: the inline message already asks them to check it.
+    if (!family) return
 
     const form = new FormData(event.currentTarget)
     const request: JoinRequest = {
@@ -101,19 +106,17 @@ function RegistrationForm() {
     <div className="flex w-full max-w-110 flex-col gap-7 lg:max-w-none">
       <p className="flex justify-end gap-2 border-b border-mint-divider pb-3 text-caption">
         <span className="font-semibold text-primary">Already part of CareCapsule?</span>
-        {/* No sign-in page yet; wire this up once auth exists. */}
-        <button
-          type="button"
+        {/* No sign-in screen yet: go straight to the family overview until Supabase auth exists. */}
+        <Link
+          to="/family"
           className="rounded-sm font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           Sign in
-        </button>
+        </Link>
       </p>
 
       <div className="flex flex-col items-start gap-3 rounded-panel bg-mint-50 pt-5">
-        <Chip className="whitespace-pre">
-          {'01  ACCOUNT & FAMILY'}
-        </Chip>
+        <Chip className="whitespace-pre">{'01  ACCOUNT & FAMILY'}</Chip>
         <h1 className="text-title-lg font-extrabold text-ink text-shadow-glow sm:text-headline-sm sm:leading-normal">
           Your people are waiting.
         </h1>
@@ -126,7 +129,13 @@ function RegistrationForm() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-7">
         <div className="flex flex-col gap-4">
-          <TextField label="Full name" name="fullName" autoComplete="name" required defaultValue={sampleAccount.fullName} />
+          <TextField
+            label="Full name"
+            name="fullName"
+            autoComplete="name"
+            required
+            defaultValue={sampleAccount.fullName}
+          />
           <TextField
             label="Email address"
             name="email"
@@ -200,12 +209,7 @@ function RegistrationForm() {
           </span>
         </label>
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          icon={<Icon src={arrowRightIcon} />}
-        >
+        <Button type="submit" size="lg" className="w-full" icon={<Icon src={arrowRightIcon} />}>
           {mode === 'join' ? 'Create account & send request' : 'Create account & family'}
         </Button>
       </form>

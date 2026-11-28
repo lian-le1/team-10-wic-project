@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router'
 import chevronRightIcon from '../assets/icons/chevron-right-sm.svg'
 import messageSquarePlusIcon from '../assets/icons/message-square-plus.svg'
 import notebookPenIcon from '../assets/icons/notebook-pen-cornflower.svg'
@@ -81,10 +82,25 @@ const filterOptions: { value: Filter; label: string; count: number }[] = [
   ...membersWithMedications.map((m) => ({ value: m.id, label: m.firstName, count: medicationsFor(m.id).length })),
 ]
 
+/**
+ * Where the screen opens. Other screens link here with ?member=<id> and/or ?medication=<id>;
+ * without them it opens on the first person's medications, as in the design.
+ */
+function initialSelection(params: URLSearchParams): { filter: Filter; medicationId: string } {
+  const medication = medications.find((m) => m.id === params.get('medication'))
+  const memberParam = params.get('member')
+  const member = memberParam === 'all' ? null : membersWithMedications.find((m) => m.id === memberParam)
+  if (medication) return { filter: memberParam === 'all' ? 'all' : medication.memberId, medicationId: medication.id }
+  if (memberParam === 'all') return { filter: 'all', medicationId: medications[0].id }
+  const person = member ?? membersWithMedications[0]
+  return { filter: person.id, medicationId: medicationsFor(person.id)[0].id }
+}
+
 export default function MedicationInventoryPage() {
-  // The design opens on the first person's medications.
-  const [filter, setFilter] = useState<Filter>(membersWithMedications[0].id)
-  const [selectedId, setSelectedId] = useState(medicationsFor(membersWithMedications[0].id)[0].id)
+  const [searchParams] = useSearchParams()
+  const [initial] = useState(() => initialSelection(searchParams))
+  const [filter, setFilter] = useState<Filter>(initial.filter)
+  const [selectedId, setSelectedId] = useState(initial.medicationId)
   // Saved notes only live on this screen until Supabase is connected.
   const [notes, setNotes] = useState<HealthNote[]>(healthNotes)
 

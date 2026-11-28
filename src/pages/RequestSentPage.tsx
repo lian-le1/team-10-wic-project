@@ -5,7 +5,7 @@ import clockIcon from '../assets/icons/clock-cobalt.svg'
 import mailCheckIcon from '../assets/icons/mail-check.svg'
 import Logo from '../components/Logo'
 import Avatar from '../components/ui/Avatar'
-import { Button } from '../components/ui/Button'
+import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
@@ -111,10 +111,11 @@ export default function RequestSentPage() {
             ))}
           </ol>
 
-          {/* No backend yet; wire this up to re-check the request once Supabase exists. */}
-          <Button variant="cobalt" size="lg" className="w-full">
+          {/* No backend yet, so this acts as if the request was approved. With Supabase it should
+              re-check the request and only open the family once it's accepted. */}
+          <ButtonLink href="/family" variant="cobalt" size="lg" className="w-full">
             Check request status
-          </Button>
+          </ButtonLink>
 
           <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-caption">
             <Link

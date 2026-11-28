@@ -14,7 +14,7 @@ import usersIcon from '../assets/icons/users.svg'
 import familyPhoto from '../assets/images/family-photography.png'
 import { Accordion, AccordionItem } from '../components/ui/Accordion'
 import Avatar from '../components/ui/Avatar'
-import { Button, ButtonLink } from '../components/ui/Button'
+import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Container from '../components/ui/Container'
@@ -68,8 +68,7 @@ const scheduleItems = [
 const faqs = [
   {
     question: 'Who can join my family space?',
-    answer:
-      "Anyone you invite. A coordinator reviews requests before new members can see your family's information.",
+    answer: "Anyone you invite. A coordinator reviews requests before new members can see your family's information.",
   },
   {
     question: 'Can I be part of more than one family?',
@@ -105,10 +104,7 @@ function Hero() {
       <Container className="flex flex-col gap-12 pt-8 pb-16 lg:flex-row lg:items-center lg:gap-16 lg:px-gutter lg:pt-18 lg:pb-25">
         <div className="flex flex-col items-start gap-6 lg:flex-[578_1_0%] lg:gap-7.5">
           <Chip variant="status">✨ A little less worry. A lot more together.</Chip>
-          <h1
-            id="hero-title"
-            className="text-headline-sm leading-[1.07] font-extrabold text-ink sm:text-display"
-          >
+          <h1 id="hero-title" className="text-headline-sm leading-[1.07] font-extrabold text-ink sm:text-display">
             Care that brings <br className="hidden sm:inline" />
             you closer.
           </h1>
@@ -116,11 +112,13 @@ function Hero() {
             Take care of your loved ones from your fingertips
           </p>
           <p className="max-w-125 text-body-lg leading-[1.75] text-cobalt">
-            Make room for more peace of mind. Keep medication routines, family check-ins, and little moments of
-            care in one shared place.
+            Make room for more peace of mind. Keep medication routines, family check-ins, and little moments of care in
+            one shared place.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button icon={<Icon src={arrowRightIcon} />}>Create your family space</Button>
+            <ButtonLink href="/join" icon={<Icon src={arrowRightIcon} />}>
+              Create your family space
+            </ButtonLink>
             <ButtonLink href="#how-it-works" variant="outline">
               See how it works
             </ButtonLink>
@@ -257,10 +255,7 @@ function SharedOverview() {
             {scheduleItems.map((item) => (
               <li
                 key={item.title}
-                className={cn(
-                  'flex items-center gap-3.5 rounded-tile p-4',
-                  item.done ? 'bg-mint-50' : 'bg-mist-50',
-                )}
+                className={cn('flex items-center gap-3.5 rounded-tile p-4', item.done ? 'bg-mint-50' : 'bg-mist-50')}
               >
                 <Avatar initials={item.initials} tone={item.done ? 'mint-strong' : 'mist'} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -276,7 +271,10 @@ function SharedOverview() {
 
         <div className="flex flex-col items-start gap-6 lg:flex-1">
           <Chip>Together, even from afar</Chip>
-          <h2 id="overview-title" className="text-title-lg leading-[1.15] font-extrabold text-ink sm:text-headline sm:leading-[1.15]">
+          <h2
+            id="overview-title"
+            className="text-title-lg leading-[1.15] font-extrabold text-ink sm:text-headline sm:leading-[1.15]"
+          >
             Less "did you remember?" <br className="hidden sm:inline" />
             More "how are you?"
           </h2>
@@ -284,7 +282,9 @@ function SharedOverview() {
             Stay close without hovering. See what's been checked off, what's next, and how everyone is feeling —
             wherever the day takes you.
           </p>
-          <Button icon={<Icon src={arrowRightIcon} />}>Make space for your family</Button>
+          <ButtonLink href="/join" icon={<Icon src={arrowRightIcon} />}>
+            Make space for your family
+          </ButtonLink>
         </div>
       </Container>
     </section>
@@ -377,9 +377,9 @@ function GetStarted() {
         <p className="text-body-lg leading-normal font-semibold text-white">
           Start a shared routine that makes care feel a little lighter.
         </p>
-        <Button variant="inverse" size="xl" icon={<Icon src={arrowRightTealIcon} />}>
+        <ButtonLink href="/join" variant="inverse" size="xl" icon={<Icon src={arrowRightTealIcon} />}>
           Create your family space
-        </Button>
+        </ButtonLink>
       </Container>
     </section>
   )
