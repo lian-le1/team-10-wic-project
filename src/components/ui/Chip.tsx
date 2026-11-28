@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
 type Variant = 'eyebrow' | 'status' | 'tag'
-type Tone = 'mint' | 'mint-strong'
+type Tone = 'mint' | 'mint-strong' | 'cornflower'
 
 const variantClasses: Record<Variant, string> = {
   /** Small all-caps label above a section heading */
@@ -14,8 +14,9 @@ const variantClasses: Record<Variant, string> = {
 }
 
 const toneClasses: Record<Tone, string> = {
-  mint: 'bg-mint-100',
-  'mint-strong': 'bg-mint-200',
+  mint: 'bg-mint-100 text-primary',
+  'mint-strong': 'bg-mint-200 text-primary',
+  cornflower: 'border border-cornflower-300 bg-cornflower-50 text-cornflower-700',
 }
 
 export default function Chip({
@@ -32,7 +33,7 @@ export default function Chip({
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center rounded-full text-primary',
+        'inline-flex w-fit items-center rounded-full',
         variantClasses[variant],
         toneClasses[tone],
         className,

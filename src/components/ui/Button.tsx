@@ -2,11 +2,12 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link } from 'react-router'
 import { cn } from '../../lib/cn'
 
-type Variant = 'primary' | 'outline' | 'inverse'
+type Variant = 'primary' | 'cobalt' | 'outline' | 'inverse'
 type Size = 'sm' | 'md' | 'lg' | 'xl'
 
 const variantClasses: Record<Variant, string> = {
   primary: 'bg-primary font-bold text-white hover:brightness-95 focus-visible:outline-primary',
+  cobalt: 'bg-cobalt font-bold text-white hover:brightness-95 focus-visible:outline-cobalt',
   outline:
     'border border-primary bg-white font-bold text-primary hover:bg-mint-50 focus-visible:outline-primary',
   // White pill used on the teal gradient band

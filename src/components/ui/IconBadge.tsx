@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
-type Tone = 'mint' | 'mint-strong' | 'cornflower' | 'primary'
+type Tone = 'mint' | 'mint-strong' | 'cornflower' | 'primary' | 'blue'
 type Shape = 'round' | 'tile'
 
 const toneClasses: Record<Tone, string> = {
+  blue: 'border border-blue-300 bg-blue-100',
   mint: 'bg-mint-100',
   'mint-strong': 'bg-mint-200',
   cornflower: 'bg-cornflower-500',

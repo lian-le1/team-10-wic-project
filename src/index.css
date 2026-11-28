@@ -11,6 +11,7 @@
 
   /* Colors: greens */
   --color-canvas: #f5faf7; /* page background */
+  --color-canvas-tint: #f0fbf9; /* end of the auth-screen page gradient */
   --color-mint-50: #eaf8f4; /* tinted section, list rows */
   --color-mint-100: #d4f0e8; /* chips, icon tiles */
   --color-mint-200: #c5e8dc; /* stronger chips, dividers */
@@ -24,6 +25,8 @@
   --color-ink-muted: #3a7a6a; /* supporting copy */
   --color-ink-faint: #a8c8c2; /* fine print */
   --color-cobalt: #2563eb; /* body copy and text links */
+  --color-navy: #1e3a8a; /* headings on the blue "Request sent" screen */
+  --color-slate: #5b6b7a; /* neutral supporting copy */
 
   /* Colors: blues */
   --color-cornflower-50: #eaf3fd;
@@ -31,6 +34,11 @@
   --color-cornflower-400: #69a1e4;
   --color-cornflower-500: #6a9ed8;
   --color-cornflower-700: #376a9f;
+  --color-blue-50: #eff6ff; /* soft blue panels */
+  --color-blue-100: #dbeafe; /* blue badges and avatars */
+  --color-blue-200: #bfdbfe; /* blue panel borders */
+  --color-blue-300: #93c5fd; /* blue badge borders */
+  --color-blue-400: #60a5fa; /* secondary copy on blue screens */
   --color-mist-50: #f0f7fa;
   --color-mist-100: #d8edf5;
   --color-mist-500: #6ba5c0;
@@ -91,6 +99,7 @@
   /* Shadows */
   --shadow-float: 0 16px 40px 0 rgb(61 189 160 / 0.19);
   --shadow-card: 0 16px 48px 0 rgb(61 189 160 / 0.09);
+  --shadow-raised: 0 8px 24px 0 rgb(37 99 235 / 0.08), 0 16px 48px 0 rgb(61 189 160 / 0.09);
 
   /* Text shadow on large auth-screen headings */
   --text-shadow-glow: 0 4px 12px rgb(61 189 160 / 0.2);

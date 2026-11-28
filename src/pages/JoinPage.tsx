@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import squareCheckIcon from '../assets/icons/square-check.svg'
@@ -10,6 +11,7 @@ import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import TextField from '../components/ui/TextField'
 import { cn } from '../lib/cn'
+import type { JoinRequest } from './RequestSentPage'
 
 // Placeholder data until Supabase auth and family lookup exist.
 const sampleAccount = {
@@ -75,9 +77,24 @@ function RegistrationForm() {
 
   const family = sampleFamilies[inviteCode.trim().toUpperCase()]
 
-  // No backend yet, so submitting does nothing beyond the browser's own validation.
+  const navigate = useNavigate()
+
+  // No backend yet: a join request just carries the form details to the Request sent screen.
+  // Creating a new family has no next screen yet, so that path still stops here.
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (mode !== 'join' || !family) return
+
+    const form = new FormData(event.currentTarget)
+    const request: JoinRequest = {
+      fullName: String(form.get('fullName')),
+      email: String(form.get('email')),
+      inviteCode: inviteCode.trim().toUpperCase(),
+      familyName: family.name,
+      coordinator: family.coordinator,
+      sentAt: new Date().toISOString(),
+    }
+    navigate('/request-sent', { state: request })
   }
 
   return (
