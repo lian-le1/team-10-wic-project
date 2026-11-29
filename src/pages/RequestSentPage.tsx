@@ -1,21 +1,25 @@
-import { Link, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import chevronDownIcon from '../assets/icons/chevron-down.svg'
 import circleCheckIcon from '../assets/icons/circle-check.svg'
 import clockIcon from '../assets/icons/clock-cobalt.svg'
 import mailCheckIcon from '../assets/icons/mail-check.svg'
 import Logo from '../components/Logo'
 import Avatar from '../components/ui/Avatar'
-import { ButtonLink } from '../components/ui/Button'
+import { Button } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
+import { useAuth } from '../lib/auth'
 import { initials } from '../lib/initials'
+import { cancelRequest, getMyMemberships, homePath } from '../lib/membership'
+import { supabase } from '../lib/supabase'
 
-/** What the Join screen passes along in router state after a join request is submitted. */
-export type JoinRequest = {
+type PendingRequest = {
+  /** The pending family_members row */
+  id: string
   fullName: string
-  email: string
   inviteCode: string
   familyName: string
   coordinator: string
@@ -23,15 +27,10 @@ export type JoinRequest = {
   sentAt: string
 }
 
-// Shown when the page is opened directly (no router state). Placeholder until Supabase exists.
-const sampleRequest: JoinRequest = {
-  fullName: 'Sophie Lane',
-  email: 'sophie.lane@example.com',
-  inviteCode: 'MORGAN-26',
-  familyName: 'Morgan family',
-  coordinator: 'Emma Morgan',
-  sentAt: new Date().toISOString(),
-}
+const linkClasses =
+  'rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:opacity-50'
+
+const connectionProblem = 'Something went wrong. Check your connection and try again.'
 
 function formatSentAt(iso: string) {
   const sent = new Date(iso)
@@ -41,15 +40,95 @@ function formatSentAt(iso: string) {
 }
 
 export default function RequestSentPage() {
-  const request = (useLocation().state as JoinRequest | null) ?? sampleRequest
-  const coordinatorFirstName = request.coordinator.split(' ')[0]
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const userId = user!.id // RequireAuth guards this route
+  const inviteCode = String(user!.user_metadata.join_code ?? '')
+
+  const [request, setRequest] = useState<PendingRequest | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  /** True once the request is found to be declined or cancelled elsewhere */
+  const [closed, setClosed] = useState(false)
+
+  useEffect(() => {
+    let current = true
+    const load = async () => {
+      const memberships = await getMyMemberships(userId)
+      const pending = memberships.find((m) => m.status === 'pending')
+      // Nothing waiting (approved, declined or never asked): go where they belong
+      if (!pending) {
+        if (current) navigate(homePath(memberships), { replace: true })
+        return
+      }
+      const found = await supabase.rpc('find_family_by_code', { code: inviteCode })
+      if (found.error) throw found.error
+      const family = found.data.at(0)
+      if (current) {
+        setRequest({
+          id: pending.id,
+          fullName: `${pending.first_name} ${pending.last_name}`.trim(),
+          inviteCode,
+          familyName: family?.family_name ?? 'family you chose',
+          coordinator: family?.coordinator_name ?? '',
+          sentAt: pending.requested_at,
+        })
+      }
+    }
+    load().catch(() => current && setLoadFailed(true))
+    return () => {
+      current = false
+    }
+  }, [userId, inviteCode, navigate])
+
+  if (!request) {
+    return (
+      <p role="status" className="p-10 text-label font-semibold text-ink-soft">
+        {loadFailed ? "We couldn't load your request. Check your connection and refresh the page." : 'Loading…'}
+      </p>
+    )
+  }
+
+  const coordinatorFirstName = request.coordinator.split(' ')[0] || 'your coordinator'
+
+  const checkStatus = async () => {
+    setBusy(true)
+    setMessage('')
+    try {
+      const mine = (await getMyMemberships(userId)).find((m) => m.id === request.id)
+      if (mine?.status === 'approved') return navigate('/family')
+      if (mine?.status === 'pending') {
+        setMessage(`Still waiting for ${coordinatorFirstName} to approve your request. Check back a little later.`)
+      } else {
+        setClosed(true)
+        setMessage('This request is no longer open. You can send a new one with an invitation code.')
+      }
+    } catch {
+      setMessage(connectionProblem)
+    }
+    setBusy(false)
+  }
+
+  const cancel = async () => {
+    setBusy(true)
+    setMessage('')
+    try {
+      // False means it was answered in the meantime, so show what happened instead
+      if (!(await cancelRequest(request.id))) return checkStatus()
+      navigate('/')
+    } catch {
+      setMessage(connectionProblem)
+      setBusy(false)
+    }
+  }
 
   const steps = [
     { icon: circleCheckIcon, title: 'Account created', detail: 'Your personal space is ready.' },
     {
       icon: circleCheckIcon,
       title: `Request sent · ${formatSentAt(request.sentAt)}`,
-      detail: `Invitation code: ${request.inviteCode}`,
+      detail: `Invitation code: ${request.inviteCode || 'not saved'}`,
     },
     {
       icon: clockIcon,
@@ -86,7 +165,7 @@ export default function RequestSentPage() {
             </h1>
             <p className="text-base leading-[1.7] font-semibold wrap-break-word text-slate">
               Your request to join the {request.familyName} is on its way to {coordinatorFirstName}. We'll email{' '}
-              {request.email} when you're accepted.
+              {user!.email} when you're accepted.
             </p>
           </div>
 
@@ -94,7 +173,7 @@ export default function RequestSentPage() {
             <Avatar initials={initials(request.familyName)} tone="blue" size="lg" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="text-base font-bold text-navy">{request.familyName}</p>
-              <p className="text-caption font-semibold text-blue-400">{request.coordinator} · Family coordinator</p>
+              <p className="text-caption font-semibold text-blue-400">{request.coordinator || 'Your coordinator'} · Family coordinator</p>
             </div>
             <Icon src={clockIcon} />
           </div>
@@ -111,26 +190,29 @@ export default function RequestSentPage() {
             ))}
           </ol>
 
-          {/* No backend yet, so this acts as if the request was approved. With Supabase it should
-              re-check the request and only open the family once it's accepted. */}
-          <ButtonLink href="/family" variant="cobalt" size="lg" className="w-full">
+          <Button variant="cobalt" size="lg" className="w-full" onClick={checkStatus} disabled={busy || closed}>
             Check request status
-          </ButtonLink>
+          </Button>
+          <p role="status" className="-mt-3 text-center text-caption font-semibold text-navy empty:hidden">
+            {message}
+          </p>
 
           <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-caption">
-            <Link
-              to="/join"
-              className="rounded-sm font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
-            >
+            <Link to="/join" className={`${linkClasses} font-bold text-cobalt`}>
               Use a different invitation code
             </Link>
-            {/* Cancelling only leaves the page for now; there's no stored request to delete yet. */}
-            <Link
-              to="/"
-              className="rounded-sm font-semibold text-blue-400 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
+            {!closed && (
+              <button type="button" onClick={cancel} disabled={busy} className={`${linkClasses} font-semibold text-blue-400`}>
+                Cancel request
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut({ scope: 'local' })}
+              className={`${linkClasses} font-semibold text-blue-400`}
             >
-              Cancel request
-            </Link>
+              Log out
+            </button>
           </div>
         </Card>
 

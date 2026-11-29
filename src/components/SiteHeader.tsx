@@ -14,7 +14,6 @@ const navLinks = [
 const linkClasses =
   'text-label font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm'
 
-// No sign-in screen yet: "Sign in" goes straight to the family overview until Supabase auth exists.
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
@@ -38,7 +37,7 @@ export default function SiteHeader() {
 
         <div className="flex items-center gap-6">
           <div className="hidden items-center gap-6 md:flex">
-            <Link to="/family" className={linkClasses}>
+            <Link to="/sign-in" className={linkClasses}>
               Sign in
             </Link>
             <ButtonLink href="/join" size="md">
@@ -71,7 +70,7 @@ export default function SiteHeader() {
               ))}
             </ul>
             <div className="flex flex-col items-start gap-4 md:hidden">
-              <Link to="/family" className={linkClasses} onClick={closeMenu}>
+              <Link to="/sign-in" className={linkClasses} onClick={closeMenu}>
                 Sign in
               </Link>
               <ButtonLink href="/join" size="md" onClick={closeMenu}>

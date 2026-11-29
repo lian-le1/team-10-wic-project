@@ -9,22 +9,30 @@ import JoinPage from './pages/JoinPage.tsx'
 import MedicationInventoryPage from './pages/MedicationInventoryPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import RequestSentPage from './pages/RequestSentPage.tsx'
+import RequireAuth from './components/RequireAuth.tsx'
+import SignInPage from './pages/SignInPage.tsx'
 import WelcomePage from './pages/WelcomePage.tsx'
 
 export default function App() {
   return (
     <Routes>
-      {/* Full-screen sign-up flow with its own branding, so it skips the site header/footer */}
+      {/* Full-screen sign-up and sign-in with their own branding, so they skip the site header/footer */}
       <Route path="join" element={<JoinPage />} />
-      <Route path="request-sent" element={<RequestSentPage />} />
+      <Route path="sign-in" element={<SignInPage />} />
 
       {/* Logged-in app: sidebar + utility bar from AppLayout */}
-      <Route element={<AppLayout />}>
-        <Route path="family" element={<FamilyOverviewPage />} />
-        <Route path="calendar" element={<FamilyCalendarPage />} />
-        <Route path="manage" element={<FamilyManagementPage />} />
-        <Route path="medications" element={<MedicationInventoryPage />} />
-        <Route path="medications/new" element={<AddMedicationPage />} />
+      <Route element={<RequireAuth />}>
+        <Route path="request-sent" element={<RequestSentPage />} />
+      </Route>
+
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route path="family" element={<FamilyOverviewPage />} />
+          <Route path="calendar" element={<FamilyCalendarPage />} />
+          <Route path="manage" element={<FamilyManagementPage />} />
+          <Route path="medications" element={<MedicationInventoryPage />} />
+          <Route path="medications/new" element={<AddMedicationPage />} />
+        </Route>
       </Route>
 
       <Route element={<Layout />}>

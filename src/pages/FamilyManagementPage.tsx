@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent, type RefObject } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { Navigate } from 'react-router'
 import checkIcon from '../assets/icons/check-white.svg'
 import copyIcon from '../assets/icons/copy-cornflower.svg'
 import ellipsisIcon from '../assets/icons/ellipsis.svg'
@@ -13,77 +13,102 @@ import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import SelectField from '../components/ui/SelectField'
 import TextField from '../components/ui/TextField'
-import {
-  currentMemberId,
-  family,
-  medications,
-  memberById,
-  members,
-  now,
-  pendingJoinRequests,
-  todaysCheckIns,
-  type PendingJoinRequest,
-} from '../data/placeholder'
+import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
+import {
+  acceptRequest,
+  addMemberWithoutLogin,
+  changeRole,
+  declineRequest,
+  loadFamily,
+  refusalMessage,
+  removeMember,
+  saveInvitation,
+  type FamilyData,
+  type FamilyMember,
+  type Role,
+} from '../lib/family'
 import { initials } from '../lib/initials'
 
 type Tab = 'members' | 'requests' | 'settings'
 
-/** What a member card shows; built from placeholder members, or from an accepted request. */
-type MemberCardData = {
-  id: string
-  fullName: string
-  roleLine: string
-  medicationCount: number
-  /** e.g. "Checked in · 10:15 AM"; undefined when they haven't checked in */
-  checkIn?: string
-}
+/** Runs a change, reloads the family, and reports a refusal. Resolves to true on success. */
+type Act = (change: () => Promise<void>, done?: string) => Promise<boolean>
+
+const roleOptions: { value: Role; label: string }[] = [
+  { value: 'member', label: 'Family member' },
+  { value: 'coordinator', label: 'Coordinator' },
+]
 
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 function formatRequestedAt(iso: string) {
   const date = new Date(iso)
   const day =
-    date.toDateString() === now.toDateString()
+    date.toDateString() === new Date().toDateString()
       ? 'Today'
       : date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
   return `${day} at ${formatTime(iso)}`
 }
 
-const creator = memberById(family.createdByMemberId)
-
-// Coordinator first, then everyone else in family order.
-const familyMemberCards: MemberCardData[] = [...members]
-  .sort((a, b) => Number(b.role === 'coordinator') - Number(a.role === 'coordinator'))
-  .map((member) => {
-    const checkIn = todaysCheckIns.find((c) => c.memberId === member.id)
-    const who = member.id === currentMemberId ? 'You' : member.relationship
-    return {
-      id: member.id,
-      fullName: `${member.firstName} ${member.lastName}`,
-      roleLine: [who, member.role === 'coordinator' ? 'Coordinator' : 'Member'].filter(Boolean).join(' · '),
-      medicationCount: medications.filter((m) => m.memberId === member.id).length,
-      checkIn: checkIn && `Checked in · ${formatTime(checkIn.sentAt)}`,
-    }
-  })
-
 export default function FamilyManagementPage() {
+  const { user } = useAuth()
+  const userId = user!.id // RequireAuth guards this route
+  const [data, setData] = useState<FamilyData | null>(null)
+  const [redirect, setRedirect] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null)
   const [tab, setTab] = useState<Tab>('members')
-  // Accept/decline only change this screen for now; with Supabase they'd update the family.
-  const [requests, setRequests] = useState(pendingJoinRequests)
-  const [accepted, setAccepted] = useState<MemberCardData[]>([])
   const inviteEmailRef = useRef<HTMLInputElement>(null)
 
-  const memberCards = [...familyMemberCards, ...accepted]
+  const reload = useCallback(
+    () =>
+      loadFamily(userId).then(
+        (result) => {
+          if ('redirect' in result) setRedirect(result.redirect)
+          else setData(result)
+          setLoadFailed(false)
+        },
+        () => setLoadFailed(true),
+      ),
+    [userId],
+  )
 
-  const accept = (request: PendingJoinRequest) => {
-    setRequests((list) => list.filter((r) => r.id !== request.id))
-    setAccepted((list) => [
-      ...list,
-      { id: request.id, fullName: request.fullName, roleLine: 'New · Member', medicationCount: 0 },
-    ])
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  if (redirect) return <Navigate to={redirect} replace />
+  if (!data) {
+    return (
+      <p role="status" className="p-10 text-label font-semibold text-ink-soft">
+        {loadFailed ? "We couldn't load your family. Check your connection and refresh the page." : 'Loading…'}
+      </p>
+    )
   }
-  const decline = (request: PendingJoinRequest) => setRequests((list) => list.filter((r) => r.id !== request.id))
+
+  const { family, me, members, requests } = data
+  const isCoordinator = me.role === 'coordinator'
+  // Someone demoted while on the requests tab drops back to the members
+  const activeTab = tab === 'requests' && !isCoordinator ? 'members' : tab
+
+  const act: Act = async (change, done) => {
+    setBusy(true)
+    setNotice(null)
+    let succeeded = false
+    try {
+      await change()
+      succeeded = true
+      if (done) setNotice({ text: done, failed: false })
+    } catch (error) {
+      setNotice({ text: refusalMessage(error), failed: true })
+    }
+    // Reload either way: after a refusal the screen may be out of date
+    await reload()
+    setBusy(false)
+    return succeeded
+  }
 
   const goToInvite = () => {
     inviteEmailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -91,8 +116,8 @@ export default function FamilyManagementPage() {
   }
 
   const tabs: { value: Tab; label: string; count?: number }[] = [
-    { value: 'members', label: 'Members', count: memberCards.length },
-    { value: 'requests', label: 'Join requests', count: requests.length },
+    { value: 'members', label: 'Members', count: members.length },
+    ...(isCoordinator ? [{ value: 'requests' as const, label: 'Join requests', count: requests.length }] : []),
     { value: 'settings', label: 'Family settings' },
   ]
 
@@ -102,17 +127,20 @@ export default function FamilyManagementPage() {
         <div className="flex flex-col gap-2.5">
           <h1 className="text-title-lg font-extrabold text-ink sm:text-headline-xs">Your circle of care.</h1>
           <p className="text-label leading-[1.6] font-semibold text-ink-subtle">
-            {family.name} · {memberCards.length} members · Created by {creator.firstName} {creator.lastName}
+            {family.name} · {members.length} {members.length === 1 ? 'member' : 'members'}
+            {family.creatorName && ` · Created by ${family.creatorName}`}
           </p>
         </div>
-        <Button size="md" icon={<Icon src={userPlusIcon} />} onClick={goToInvite}>
-          Invite a member
-        </Button>
+        {isCoordinator && activeTab !== 'settings' && (
+          <Button size="md" icon={<Icon src={userPlusIcon} />} onClick={goToInvite}>
+            Invite a member
+          </Button>
+        )}
       </div>
 
       <div role="tablist" aria-label="Family management" className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {tabs.map((item) => {
-          const selected = tab === item.value
+          const selected = activeTab === item.value
           return (
             <button
               key={item.value}
@@ -137,90 +165,194 @@ export default function FamilyManagementPage() {
         })}
       </div>
 
-      <div id="family-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-6">
-        {tab === 'members' && (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {memberCards.map((member) => (
+      <p
+        role="status"
+        className={cn(
+          'rounded-brand-sm border p-4 text-label font-bold empty:hidden',
+          notice?.failed ? 'border-cornflower-300 bg-cornflower-50 text-cornflower-700' : 'border-mint-line bg-mint-100 text-ink',
+        )}
+      >
+        {notice?.text}
+        {loadFailed && ' This screen may be out of date. Refresh the page.'}
+      </p>
+
+      <div id="family-tabpanel" role="tabpanel" aria-labelledby={`tab-${activeTab}`} className="flex flex-col gap-6">
+        {activeTab === 'members' && (
+          <ul className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {members.map((member) => (
               <li key={member.id}>
-                <MemberCard member={member} />
+                <MemberCard
+                  member={member}
+                  isSelf={member.id === me.id}
+                  canManage={isCoordinator}
+                  busy={busy}
+                  act={act}
+                />
               </li>
             ))}
           </ul>
         )}
 
-        {tab === 'settings' ? (
+        {activeTab === 'settings' ? (
           <Card tone="soft" size="panel" className="max-w-xl items-start gap-3">
             <h2 className="text-title font-extrabold text-ink">Family settings</h2>
             <p className="text-label leading-[1.6] font-semibold text-ink-soft">
-              Renaming the family and choosing who can see what are on their way. For now, you can invite people and
-              review join requests here.
+              Renaming the family and choosing who can see what are on their way.
             </p>
           </Card>
         ) : (
           <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-6">
-              <JoinRequests requests={requests} onAccept={accept} onDecline={decline} />
+              {isCoordinator && <JoinRequests requests={requests} code={family.inviteCode} busy={busy} act={act} />}
+              {isCoordinator && activeTab === 'members' && (
+                <AddMemberForm familyId={family.id} memberCount={members.length} busy={busy} act={act} />
+              )}
               <Card tone="mint" size="panel" className="gap-5">
                 <div className="flex items-start gap-3">
                   <Icon src={shieldCheckIcon} />
                   <h2 className="text-base font-extrabold text-ink">Thoughtful sharing, by invitation.</h2>
                 </div>
                 <p className="text-caption leading-[1.6] font-semibold text-ink-muted">
-                  As coordinator, you review new members and manage invitations. Share your family code only with people
-                  you trust.
+                  {isCoordinator
+                    ? 'As coordinator, you review new members and manage invitations.'
+                    : 'Your coordinator reviews every new member.'}{' '}
+                  Share your family code only with people you trust.
                 </p>
               </Card>
             </div>
-            <InvitePanel emailRef={inviteEmailRef} />
+            <Card tone="cornflower" size="panel" className="gap-5 xl:w-105 xl:shrink-0">
+              {isCoordinator && (
+                <InviteForm familyId={family.id} memberId={me.id} emailRef={inviteEmailRef} busy={busy} act={act} />
+              )}
+              <FamilyCode code={family.inviteCode} heading={isCoordinator ? 'OR SHARE YOUR FAMILY CODE' : 'FAMILY CODE'} />
+              <p className="text-micro leading-[1.6] font-semibold text-cornflower-700">
+                People who use the code still need a coordinator's approval before joining.
+              </p>
+            </Card>
           </div>
         )}
       </div>
 
       <p className="text-micro leading-normal font-semibold text-ink-faint">
-        Illustrative sample information only. CareCapsule does not provide medical advice. Contact your care team with
-        medication questions.
+        CareCapsule does not provide medical advice. Contact your care team with medication questions.
       </p>
     </div>
   )
 }
 
-function MemberCard({ member }: { member: MemberCardData }) {
+function MemberCard({
+  member,
+  isSelf,
+  canManage,
+  busy,
+  act,
+}: {
+  member: FamilyMember
+  isSelf: boolean
+  canManage: boolean
+  busy: boolean
+  act: Act
+}) {
+  const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const roleLine = [
+    isSelf ? 'You' : member.relationship,
+    member.role === 'coordinator' ? 'Coordinator' : 'Member',
+    !member.hasLogin && 'No login',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
-    <Card tone="soft" size="sm" className="h-full gap-4">
+    <Card tone="soft" size="sm" className="gap-4">
       <div className="flex items-center justify-between">
-        <Avatar initials={initials(member.fullName)} tone={member.checkIn ? 'mint' : 'quiet'} size="profile" />
-        {/* Member options (change role, remove) aren't designed yet, so this is decorative. */}
-        <Icon src={ellipsisIcon} />
+        <Avatar initials={initials(member.fullName)} tone={member.checkedInAt ? 'mint' : 'quiet'} size="profile" />
+        {canManage && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`Manage ${member.fullName}`}
+            onClick={() => {
+              setOpen((value) => !value)
+              setConfirming(false)
+            }}
+            className="rounded-full p-1 hover:bg-mint-50 focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <Icon src={ellipsisIcon} />
+          </button>
+        )}
       </div>
       <div className="flex flex-col gap-1.75">
-        <h3 className="text-body-lg leading-normal font-extrabold text-ink">{member.fullName}</h3>
-        <p className="text-caption font-semibold text-ink-subtle">{member.roleLine}</p>
+        <h3 className="text-body-lg leading-normal font-extrabold wrap-break-word text-ink">{member.fullName}</h3>
+        <p className="text-caption font-semibold text-ink-subtle">{roleLine}</p>
       </div>
-      {member.medicationCount > 0 ? (
-        <Link
-          to={`/medications?member=${member.id}`}
-          className="self-start rounded-sm text-caption font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          {member.medicationCount} {member.medicationCount === 1 ? 'medication' : 'medications'}
-        </Link>
-      ) : (
-        <p className="text-caption font-semibold text-ink-subtle">No medications yet</p>
-      )}
-      <p className={cn('text-micro font-semibold', member.checkIn ? 'text-ink-subtle' : 'text-ink-faint')}>
-        {member.checkIn ?? 'Not checked in yet'}
+      <p className="text-caption font-semibold text-ink-subtle">
+        {member.medicationCount === 0
+          ? 'No medications yet'
+          : `${member.medicationCount} ${member.medicationCount === 1 ? 'medication' : 'medications'}`}
       </p>
+      <p className={cn('text-micro font-semibold', member.checkedInAt ? 'text-ink-subtle' : 'text-ink-faint')}>
+        {member.checkedInAt ? `Checked in · ${formatTime(member.checkedInAt)}` : 'Not checked in yet'}
+      </p>
+
+      {canManage && open && (
+        <div className="flex flex-col gap-3 border-t border-mint-200 pt-4">
+          {/* Someone without a login can't be a coordinator. You can change your own role, not remove yourself. */}
+          {member.hasLogin && (
+            <SelectField
+              label="Role"
+              value={member.role}
+              disabled={busy}
+              options={roleOptions}
+              onChange={(event) => {
+                const role = event.target.value as Role
+                void act(() => changeRole(member.id, role), `${member.firstName}'s role was updated.`)
+              }}
+            />
+          )}
+          {!isSelf &&
+            (confirming ? (
+              <>
+                <p className="text-caption leading-normal font-semibold text-ink">
+                  Remove {member.firstName}? Their records are kept but hidden
+                  {member.hasLogin && ', and they lose access'}.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(() => removeMember(member.id), `${member.fullName} was removed from the family.`)
+                    }
+                  >
+                    Yes, remove
+                  </Button>
+                  <Button variant="quiet" size="sm" onClick={() => setConfirming(false)}>
+                    Keep
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <Button variant="quiet" size="sm" onClick={() => setConfirming(true)}>
+                Remove from family
+              </Button>
+            ))}
+        </div>
+      )}
     </Card>
   )
 }
 
 function JoinRequests({
   requests,
-  onAccept,
-  onDecline,
+  code,
+  busy,
+  act,
 }: {
-  requests: PendingJoinRequest[]
-  onAccept: (request: PendingJoinRequest) => void
-  onDecline: (request: PendingJoinRequest) => void
+  requests: FamilyMember[]
+  code: string
+  busy: boolean
+  act: Act
 }) {
   return (
     <Card tone="soft" size="panel" className="gap-5">
@@ -241,76 +373,133 @@ function JoinRequests({
         </p>
       )}
 
-      {requests.map((request) => {
-        const firstName = request.fullName.split(' ')[0]
-        return (
-          <div key={request.id} className="flex flex-col gap-5">
-            <div className="flex items-center gap-3.5">
-              <Avatar initials={initials(request.fullName)} tone="quiet" size="profile" />
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <p className="text-base font-extrabold text-ink">{request.fullName}</p>
-                <p className="text-caption font-semibold break-all text-ink-subtle">{request.email}</p>
-                <p className="text-eyebrow font-semibold text-ink-subtle">
-                  {formatRequestedAt(request.requestedAt)} · Code {request.inviteCode}
-                </p>
-              </div>
-            </div>
-            <p className="text-caption leading-[1.65] font-semibold text-ink-subtle">
-              Only approve people you recognize. Once accepted, {firstName} can see your family's shared medication
-              schedule and check-ins.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                size="md"
-                icon={<Icon src={checkIcon} />}
-                onClick={() => onAccept(request)}
-                aria-label={`Accept ${request.fullName}'s request`}
-              >
-                Accept request
-              </Button>
-              <Button
-                variant="quiet"
-                size="md"
-                onClick={() => onDecline(request)}
-                aria-label={`Decline ${request.fullName}'s request`}
-              >
-                Decline
-              </Button>
+      {requests.map((request) => (
+        <div key={request.id} className="flex flex-col gap-5">
+          <div className="flex items-center gap-3.5">
+            <Avatar initials={initials(request.fullName)} tone="quiet" size="profile" />
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <p className="text-base font-extrabold text-ink">{request.fullName}</p>
+              <p className="text-caption font-semibold break-all text-ink-subtle">{request.email}</p>
+              <p className="text-eyebrow font-semibold text-ink-subtle">
+                {formatRequestedAt(request.requestedAt)} · Code {code}
+              </p>
             </div>
           </div>
-        )
-      })}
+          <p className="text-caption leading-[1.65] font-semibold text-ink-subtle">
+            Only approve people you recognize. Once accepted, {request.firstName} can see your family's shared
+            medication schedule and check-ins.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              size="md"
+              icon={<Icon src={checkIcon} />}
+              disabled={busy}
+              onClick={() => void act(() => acceptRequest(request.id), `${request.fullName} joined the family.`)}
+              aria-label={`Accept ${request.fullName}'s request`}
+            >
+              Accept request
+            </Button>
+            <Button
+              variant="quiet"
+              size="md"
+              disabled={busy}
+              onClick={() => void act(() => declineRequest(request.id), `${request.fullName}'s request was declined.`)}
+              aria-label={`Decline ${request.fullName}'s request`}
+            >
+              Decline
+            </Button>
+          </div>
+        </div>
+      ))}
     </Card>
   )
 }
 
-function InvitePanel({ emailRef }: { emailRef: RefObject<HTMLInputElement | null> }) {
-  const [sentTo, setSentTo] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-
-  // No email service yet: confirm on screen instead of sending.
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+function AddMemberForm({
+  familyId,
+  memberCount,
+  busy,
+  act,
+}: {
+  familyId: string
+  memberCount: number
+  busy: boolean
+  act: Act
+}) {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
-    setSentTo(String(new FormData(form).get('email')))
-    form.reset()
+    const data = new FormData(form)
+    const read = (name: string) => String(data.get(name)).trim()
+    const person = { firstName: read('firstName'), lastName: read('lastName'), relationship: read('relationship') }
+    if (!person.firstName) return
+    const added = await act(
+      () => addMemberWithoutLogin(familyId, person, memberCount),
+      `${person.firstName} was added to the family.`,
+    )
+    if (added) form.reset()
   }
 
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(family.inviteCode)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // Clipboard can be blocked (e.g. insecure context); the code is still visible to copy by hand.
+  return (
+    <Card tone="soft" size="panel" className="gap-5">
+      <div className="flex flex-col gap-2.25">
+        <h2 className="text-title font-extrabold text-ink">Add someone without a login</h2>
+        <p className="text-caption leading-[1.6] font-semibold text-ink-subtle">
+          For a loved one who won't use the app, such as a parent. Your family can keep their medications for them.
+        </p>
+      </div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-4">
+          <TextField label="First name" name="firstName" autoComplete="off" required />
+          <TextField label="Last name (optional)" name="lastName" autoComplete="off" />
+          <TextField
+            label="Relationship (optional)"
+            name="relationship"
+            autoComplete="off"
+            placeholder="e.g. Dad"
+            className="sm:col-span-2"
+          />
+        </div>
+        <Button type="submit" size="md" icon={<Icon src={userPlusIcon} />} disabled={busy} className="self-start">
+          Add to family
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
+function InviteForm({
+  familyId,
+  memberId,
+  emailRef,
+  busy,
+  act,
+}: {
+  familyId: string
+  memberId: string
+  emailRef: RefObject<HTMLInputElement | null>
+  busy: boolean
+  act: Act
+}) {
+  const [savedFor, setSavedFor] = useState('')
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const email = String(data.get('email')).trim()
+    setSavedFor('')
+    if (await act(() => saveInvitation(familyId, memberId, email, data.get('role') as Role))) {
+      setSavedFor(email)
+      form.reset()
     }
   }
 
   return (
-    <Card tone="cornflower" size="panel" className="gap-5 xl:w-105 xl:shrink-0">
+    <>
       <div className="flex flex-col gap-2.25 text-cornflower-700">
         <h2 className="text-title font-extrabold">Add someone to your circle</h2>
-        <p className="text-caption leading-[1.6] font-semibold">Send a private invitation to a loved one.</p>
+        <p className="text-caption leading-[1.6] font-semibold">Record an invitation for a loved one.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -323,45 +512,56 @@ function InvitePanel({ emailRef }: { emailRef: RefObject<HTMLInputElement | null
           autoComplete="off"
           required
           placeholder="noah.turner@example.com"
-          onChange={() => setSentTo(null)}
+          onChange={() => setSavedFor('')}
         />
-        <SelectField
-          tone="cornflower"
-          label="Invite as"
-          name="role"
-          defaultValue="member"
-          options={[
-            { value: 'member', label: 'Family member' },
-            { value: 'coordinator', label: 'Coordinator' },
-          ]}
-        />
-        <Button type="submit" variant="cornflower" size="md" icon={<Icon src={mailIcon} />} className="w-full">
+        <SelectField tone="cornflower" label="Invite as" name="role" defaultValue="member" options={roleOptions} />
+        <Button
+          type="submit"
+          variant="cornflower"
+          size="md"
+          icon={<Icon src={mailIcon} />}
+          disabled={busy}
+          className="w-full"
+        >
           Send invitation
         </Button>
-        <p aria-live="polite" className="-mt-2 text-eyebrow font-semibold text-cornflower-700 empty:hidden">
-          {sentTo && `Invitation ready for ${sentTo}. Email sending isn't connected yet.`}
+        <p role="status" className="-mt-2 text-eyebrow font-semibold text-cornflower-700 empty:hidden">
+          {savedFor &&
+            `Invitation saved for ${savedFor}. No email is sent yet, so share your family code with them yourself.`}
         </p>
       </form>
+    </>
+  )
+}
 
-      <div className="flex items-center gap-3 rounded-brand border border-mint-line bg-mint-50 p-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-cornflower-700">
-          <p className="text-micro font-bold">OR SHARE YOUR FAMILY CODE</p>
-          <p className="text-body-xl leading-normal font-extrabold">{family.inviteCode}</p>
-        </div>
-        <button
-          type="button"
-          onClick={copyCode}
-          aria-label={copied ? 'Family code copied' : 'Copy family code'}
-          className="flex items-center gap-1.5 rounded-sm text-eyebrow font-bold text-cornflower-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cornflower-500"
-        >
-          {copied && <span aria-hidden="true">Copied</span>}
-          <Icon src={copyIcon} />
-        </button>
+function FamilyCode({ code, heading }: { code: string; heading: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard can be blocked (e.g. insecure context); the code is still visible to copy by hand.
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-brand border border-mint-line bg-mint-50 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-cornflower-700">
+        <p className="text-micro font-bold">{heading}</p>
+        <p className="text-body-xl leading-normal font-extrabold break-all">{code}</p>
       </div>
-
-      <p className="text-micro leading-[1.6] font-semibold text-cornflower-700">
-        Invited people will still need your approval before joining.
-      </p>
-    </Card>
+      <button
+        type="button"
+        onClick={copyCode}
+        aria-label={copied ? 'Family code copied' : 'Copy family code'}
+        className="flex items-center gap-1.5 rounded-sm text-eyebrow font-bold text-cornflower-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cornflower-500"
+      >
+        {copied && <span aria-hidden="true">Copied</span>}
+        <Icon src={copyIcon} />
+      </button>
+    </div>
   )
 }

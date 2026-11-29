@@ -13,6 +13,7 @@ import usersIcon from '../assets/icons/users.svg'
 import { currentMember, family, now } from '../data/placeholder'
 import { cn } from '../lib/cn'
 import { initials } from '../lib/initials'
+import { supabase } from '../lib/supabase'
 import Logo from './Logo'
 import Avatar from './ui/Avatar'
 import { Button } from './ui/Button'
@@ -88,6 +89,29 @@ export default function AppLayout() {
   )
 }
 
+/** Signing out is enough: RequireAuth then leaves the logged-in pages. */
+function LogOutButton() {
+  const [failed, setFailed] = useState(false)
+
+  const logOut = async () => {
+    setFailed(false)
+    // 'local' signs out this browser only, not the person's other devices
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    if (error) setFailed(true)
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button variant="outline" size="sm" className="w-full" onClick={logOut}>
+        Log out
+      </Button>
+      <p role="alert" className="text-micro font-semibold text-ink empty:hidden">
+        {failed && "Couldn't log out. Check your connection and try again."}
+      </p>
+    </div>
+  )
+}
+
 /** Sidebar contents, shared by the desktop column and the mobile menu. `onNavigate` lets the mobile menu close itself. */
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -152,6 +176,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <Icon src={chevronDownIcon} />
         </div>
+        <LogOutButton />
       </div>
     </div>
   )

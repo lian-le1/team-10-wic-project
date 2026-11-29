@@ -7,7 +7,7 @@ CareCapsule is a family caregiving app that helps families coordinate medication
 - React + TypeScript, built with Vite
 - Tailwind CSS v4 (via the `@tailwindcss/vite` plugin; imported in `src/index.css`)
 - React Router (`react-router`; `BrowserRouter` in `src/main.tsx`, routes in `src/App.tsx`)
-- Supabase for the database (schema in `supabase/migrations/`, client in `src/lib/supabase.ts`, generated types in `src/types/database.ts`; needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`). Screens don't use it yet, and login (auth) is not added
+- Supabase for the database (schema in `supabase/migrations/`, client in `src/lib/supabase.ts`, generated types in `src/types/database.ts`; needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`). Login is Supabase Auth with email and password (`useAuth` from `src/lib/auth.ts`; `RequireAuth` guards the logged-in routes). Join, Sign in, Request sent and Family management use the database (helpers in `src/lib/membership.ts` and `src/lib/family.ts`); the other logged-in screens and the `AppLayout` sidebar still show placeholder data
 
 ## Project structure
 
@@ -17,7 +17,7 @@ CareCapsule is a family caregiving app that helps families coordinate medication
 - `src/components/ui/` — reusable building blocks: `Button`/`ButtonLink`, `Card`, `Chip`, `Avatar`, `IconBadge`, `Icon`, `Container`, `SectionHeading`, `Accordion`, `TextField`, `SelectField`, `TextAreaField` (shared field styles in `fieldStyles.ts`), `FilterPills`
 - `src/assets/` — icons and images exported from Figma
 - `src/index.css` — design tokens in the Tailwind `@theme` block (colors, Nunito font, type scale, spacing, radius, shadows), taken from the Figma Welcome frame. Use these utilities (`bg-primary`, `text-ink`, `rounded-card`, `text-headline`, …) instead of hard-coded values
-- `src/App.tsx` — route definitions (`/` is `WelcomePage`; logged-in screens (`/family`, `/calendar`, `/manage`, `/medications`, `/medications/new`) share the pathless `AppLayout` route)
+- `src/App.tsx` — route definitions (`/` is `WelcomePage`, `/sign-in` is `SignInPage`; logged-in screens (`/family`, `/calendar`, `/manage`, `/medications`, `/medications/new`) share the pathless `AppLayout` route)
 - `public/` — static assets served as-is
 - `reference/original-index.html` — a teammate's earlier static HTML version, kept for reference only; it is not part of the build
 

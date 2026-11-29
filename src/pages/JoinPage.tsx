@@ -1,129 +1,133 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import arrowRightIcon from '../assets/icons/arrow-right.svg'
-import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import squareCheckIcon from '../assets/icons/square-check.svg'
-import usersIcon from '../assets/icons/users.svg'
-import familyPhoto from '../assets/images/family-laptop.png'
-import Logo from '../components/Logo'
+import AuthScreen from '../components/AuthScreen'
 import { Button } from '../components/ui/Button'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import TextField from '../components/ui/TextField'
+import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
-import type { JoinRequest } from './RequestSentPage'
-
-// Placeholder data until Supabase auth and family lookup exist.
-const sampleAccount = {
-  fullName: 'Sophie Lane',
-  email: 'sophie.lane@example.com',
-  password: 'sunny-garden-26',
-  inviteCode: 'MORGAN-26',
-}
-
-const sampleFamilies: Record<string, { name: string; coordinator: string }> = {
-  'MORGAN-26': { name: 'Morgan family', coordinator: 'Emma Morgan' },
-  'LANE-14': { name: 'Lane family', coordinator: 'Grace Lane' },
-}
+import { rememberRequest } from '../lib/membership'
+import { supabase } from '../lib/supabase'
 
 type Mode = 'join' | 'create'
 
+const topLinkClasses =
+  'rounded-sm font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+
 export default function JoinPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas lg:flex-row">
-      <WelcomePanel />
-      <main className="flex flex-1 justify-center px-5 py-8 md:px-10 lg:px-27.5 lg:py-11">
-        <RegistrationForm />
-      </main>
-    </div>
-  )
-}
-
-function WelcomePanel() {
-  return (
-    <aside className="flex flex-col gap-8 border-mint-line bg-mint-100 px-5 py-8 md:px-10 lg:w-150 lg:shrink-0 lg:gap-10 lg:border-r lg:p-14">
-      <Logo onMint />
-
-      <div className="flex flex-col gap-5 rounded-panel bg-mint-50 pt-6">
-        <p className="text-headline-sm font-extrabold text-ink text-shadow-glow lg:text-headline-xl">
-          Good care starts <br className="hidden sm:inline" />
-          with good company.
-        </p>
-        <p className="text-body-xl font-semibold text-primary">Take care of your loved ones from your fingertips</p>
-      </div>
-
-      <img
-        src={familyPhoto}
-        alt="An older couple laughing together while looking at a laptop"
-        className="hidden aspect-488/390 w-full rounded-card border border-mint-line object-cover md:block"
-      />
-
-      <div className="flex items-center gap-3 rounded-notice border border-cornflower-300 bg-cornflower-50 p-4">
-        <Icon src={shieldCheckIcon} />
-        <p className="text-caption leading-[1.6] font-semibold text-cornflower-700">
-          A private space for the people who matter most.
-          <br />
-          Your family approves every new member.
-        </p>
-      </div>
-    </aside>
+    <AuthScreen>
+      <RegistrationForm />
+    </AuthScreen>
   )
 }
 
 function RegistrationForm() {
-  const [mode, setMode] = useState<Mode>('join')
-  const [inviteCode, setInviteCode] = useState(sampleAccount.inviteCode)
-  const [agreed, setAgreed] = useState(true)
-
-  const family = sampleFamilies[inviteCode.trim().toUpperCase()]
-
+  const { user, loading } = useAuth()
   const navigate = useNavigate()
+  const [mode, setMode] = useState<Mode>('join')
+  const [agreed, setAgreed] = useState(true)
+  // Set while saving. Remembers whether this submit started signed out, so the account
+  // fields don't vanish halfway through when sign-up signs the person in.
+  const [submitting, setSubmitting] = useState<{ newAccount: boolean } | null>(null)
+  const [error, setError] = useState('')
+  const [confirmEmail, setConfirmEmail] = useState('')
 
-  // No backend yet. Joining carries the form details to the Request sent screen; creating a
-  // family makes you its coordinator, so you land straight in the family overview.
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const busy = submitting !== null
+  // Signed-in people without a family come here too; they only need the family step
+  const newAccount = submitting?.newAccount ?? !user
+
+  /** Creates the account if needed, then the family or the join request. */
+  const save = async (form: FormData) => {
+    const fullName = String(form.get('fullName')).trim()
+    if (!fullName) return setError('Enter your full name.')
+
+    let userId = user?.id
+    if (!userId) {
+      const email = String(form.get('email'))
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: String(form.get('password')),
+        options: { data: { full_name: fullName } },
+      })
+      if (error) return setError(error.message)
+      // No session means the project asks people to confirm their email first
+      if (!data.session) return setConfirmEmail(email)
+      userId = data.session.user.id
+    }
+
     if (mode === 'create') {
-      navigate('/family')
-      return
+      const familyName = String(form.get('familyName')).trim()
+      if (!familyName) return setError('Enter a family name.')
+      // The database makes this user its coordinator and picks a random invite code
+      const { error } = await supabase.rpc('create_family', { family_name: familyName, full_name: fullName })
+      if (error) throw error
+      return navigate('/family')
     }
-    // Unknown code: the inline message already asks them to check it.
-    if (!family) return
 
-    const form = new FormData(event.currentTarget)
-    const request: JoinRequest = {
-      fullName: String(form.get('fullName')),
-      email: String(form.get('email')),
-      inviteCode: inviteCode.trim().toUpperCase(),
-      familyName: family.name,
-      coordinator: family.coordinator,
-      sentAt: new Date().toISOString(),
+    // Codes can only be looked up once signed in
+    const code = String(form.get('inviteCode')).trim().toUpperCase()
+    const found = await supabase.rpc('find_family_by_code', { code })
+    if (found.error) throw found.error
+    if (found.data.length === 0) {
+      return setError("We couldn't find a family with that code. Check it with your family coordinator.")
     }
-    navigate('/request-sent', { state: request })
+
+    const { data: status, error } = await supabase.rpc('request_to_join', { code, full_name: fullName })
+    if (error) throw error
+    if (status === 'approved') return navigate('/family')
+    await rememberRequest(userId, code)
+    navigate('/request-sent')
   }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setSubmitting({ newAccount: !user })
+    setError('')
+    setConfirmEmail('')
+    try {
+      await save(form)
+    } catch {
+      setError('Something went wrong while saving. Check your connection and try again.')
+    }
+    setSubmitting(null)
+  }
+
+  if (loading) return <p className="text-label font-semibold text-ink-soft">Loading…</p>
 
   return (
     <div className="flex w-full max-w-110 flex-col gap-7 lg:max-w-none">
-      <p className="flex justify-end gap-2 border-b border-mint-divider pb-3 text-caption">
-        <span className="font-semibold text-primary">Already part of CareCapsule?</span>
-        {/* No sign-in screen yet: go straight to the family overview until Supabase auth exists. */}
-        <Link
-          to="/family"
-          className="rounded-sm font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          Sign in
-        </Link>
+      <p className="flex flex-wrap justify-end gap-2 border-b border-mint-divider pb-3 text-caption">
+        {newAccount ? (
+          <>
+            <span className="font-semibold text-primary">Already part of CareCapsule?</span>
+            <Link to="/sign-in" className={topLinkClasses}>
+              Sign in
+            </Link>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold break-all text-primary">Signed in as {user?.email}</span>
+            <button type="button" onClick={() => supabase.auth.signOut({ scope: 'local' })} className={topLinkClasses}>
+              Log out
+            </button>
+          </>
+        )}
       </p>
 
       <div className="flex flex-col items-start gap-3 rounded-panel bg-mint-50 pt-5">
-        <Chip className="whitespace-pre">{'01  ACCOUNT & FAMILY'}</Chip>
+        <Chip className="whitespace-pre">{newAccount ? '01  ACCOUNT & FAMILY' : 'YOUR FAMILY'}</Chip>
         <h1 className="text-title-lg font-extrabold text-ink text-shadow-glow sm:text-headline-sm sm:leading-normal">
           Your people are waiting.
         </h1>
         <p className="text-body leading-[1.6] font-semibold text-primary">
           {mode === 'join'
-            ? "Create your account and ask to join your family's space."
-            : 'Create your account and start a new family space.'}
+            ? `${newAccount ? 'Create your account and ask' : 'Ask'} to join your family's space.`
+            : `${newAccount ? 'Create your account and start' : 'Start'} a new family space.`}
         </p>
       </div>
 
@@ -134,56 +138,35 @@ function RegistrationForm() {
             name="fullName"
             autoComplete="name"
             required
-            defaultValue={sampleAccount.fullName}
+            defaultValue={String(user?.user_metadata.full_name ?? '')}
           />
-          <TextField
-            label="Email address"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            defaultValue={sampleAccount.email}
-          />
-          <TextField
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            required
-            defaultValue={sampleAccount.password}
-            hint="At least 12 characters. Make it something only you know."
-          />
+          {newAccount && (
+            <>
+              <TextField label="Email address" name="email" type="email" autoComplete="email" required />
+              <TextField
+                label="Password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                required
+                hint="At least 12 characters. Make it something only you know."
+              />
+            </>
+          )}
         </div>
 
         <div className="flex flex-col gap-4">
           <FamilyModeSwitch mode={mode} onChange={setMode} />
 
           {mode === 'join' ? (
-            <>
-              <TextField
-                label="Family invitation code"
-                name="inviteCode"
-                autoComplete="off"
-                required
-                value={inviteCode}
-                onChange={(event) => setInviteCode(event.target.value)}
-              />
-              <div aria-live="polite">
-                {family ? (
-                  <p className="flex items-center gap-2.5 rounded-brand-sm border border-mint-line bg-mint-100 p-3.5 text-caption font-bold text-cobalt">
-                    <Icon src={usersIcon} />
-                    {family.name} · Coordinator: {family.coordinator}
-                  </p>
-                ) : (
-                  inviteCode.trim() && (
-                    <p className="text-eyebrow font-semibold text-ink-muted">
-                      We couldn't find a family with that code. Check it with your family coordinator.
-                    </p>
-                  )
-                )}
-              </div>
-            </>
+            <TextField
+              label="Family invitation code"
+              name="inviteCode"
+              autoComplete="off"
+              required
+              placeholder="e.g. LANE-1A2B3C4D"
+            />
           ) : (
             <TextField label="Family name" name="familyName" required placeholder="e.g. Lane family" />
           )}
@@ -209,12 +192,24 @@ function RegistrationForm() {
           </span>
         </label>
 
-        <Button type="submit" size="lg" className="w-full" icon={<Icon src={arrowRightIcon} />}>
-          {mode === 'join' ? 'Create account & send request' : 'Create account & family'}
+        <p role="alert" className="text-caption font-bold text-ink empty:hidden">
+          {error}
+        </p>
+        <p aria-live="polite" className="text-caption font-bold text-primary empty:hidden">
+          {confirmEmail && `Check ${confirmEmail} for a confirmation link, then sign in.`}
+        </p>
+
+        <Button type="submit" size="lg" className="w-full" disabled={busy} icon={<Icon src={arrowRightIcon} />}>
+          {busy ? 'Saving…' : submitLabel(mode, newAccount)}
         </Button>
       </form>
     </div>
   )
+}
+
+function submitLabel(mode: Mode, newAccount: boolean) {
+  if (mode === 'join') return newAccount ? 'Create account & send request' : 'Send request'
+  return newAccount ? 'Create account & family' : 'Create family'
 }
 
 /** Two-option toggle between joining an existing family and creating a new one. */
