@@ -7,7 +7,7 @@ CareCapsule is a family caregiving app that helps families coordinate medication
 - React + TypeScript, built with Vite
 - Tailwind CSS v4 (via the `@tailwindcss/vite` plugin; imported in `src/index.css`)
 - React Router (`react-router`; `BrowserRouter` in `src/main.tsx`, routes in `src/App.tsx`)
-- Planned: Supabase for the database and login (auth) — not added yet
+- Supabase for the database (schema in `supabase/migrations/`, client in `src/lib/supabase.ts`, generated types in `src/types/database.ts`; needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`). Screens don't use it yet, and login (auth) is not added
 
 ## Project structure
 
