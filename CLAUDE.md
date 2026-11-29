@@ -7,17 +7,18 @@ CareCapsule is a family caregiving app that helps families coordinate medication
 - React + TypeScript, built with Vite
 - Tailwind CSS v4 (via the `@tailwindcss/vite` plugin; imported in `src/index.css`)
 - React Router (`react-router`; `BrowserRouter` in `src/main.tsx`, routes in `src/App.tsx`)
-- Supabase for the database (schema in `supabase/migrations/`, client in `src/lib/supabase.ts`, generated types in `src/types/database.ts`; needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`). Login is Supabase Auth with email and password (`useAuth` from `src/lib/auth.ts`; `RequireAuth` guards the logged-in routes). Join, Sign in, Request sent and Family management use the database (helpers in `src/lib/membership.ts` and `src/lib/family.ts`); the other logged-in screens and the `AppLayout` sidebar still show placeholder data
+- TanStack Query for server data: logged-in pages load from Supabase through hooks in `src/hooks/`, returning the types in `src/types/models.ts`, with loading, error and empty states (`components/ui/QueryState.tsx`). `RequireMember` lets in approved members only and provides `useCurrentFamily()`
+- Supabase for the database (schema in `supabase/migrations/`, client in `src/lib/supabase.ts`, generated types in `src/types/database.ts`; needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`). Login is Supabase Auth with email and password (`useAuth` from `src/lib/auth.ts`; `RequireAuth` guards the logged-in routes). Join, Sign in, Request sent and Family management use the database (Supabase calls in `src/lib/membership.ts` and `src/lib/family.ts`), as do the `AppLayout` sidebar, Family overview, Family calendar, Medication inventory and Add medication (Supabase calls in `src/lib/medications.ts`, form validation in `src/lib/medicationForm.ts`). No logged-in page shows placeholder data. Changes appear live through Supabase Realtime (`src/hooks/useLiveUpdates.ts`, wired in by `RequireMember`); a new table that screens show must be added to that hook's list and to the `supabase_realtime` publication. Nudges and check-ins send no notifications. Dose schedules are daily times only, and a dose counts as taken only when it has a `dose_logs` row (`taken_by` is whoever logged it, not necessarily who took it). Medication inventory keeps its selection in `?member=` and `?medication=`; add and edit share `components/MedicationForm.tsx`. Only coordinators see Delete medication, but the database policy still lets any approved member delete
 
 ## Project structure
 
 - `src/pages/` — page-level components, one per route
 - `src/components/` — app-level shared components (`Layout.tsx` for the public site, `AppLayout.tsx` for the logged-in app's sidebar + utility bar, `SiteHeader.tsx`, `SiteFooter.tsx`, `Logo.tsx`)
-- `src/data/placeholder.ts` — all placeholder data for the logged-in app (family, members, medications, doses, check-ins); replace with Supabase queries returning the same types
+- `src/types/models.ts` — the types the logged-in screens share (`database.ts` beside it is generated from Supabase)
 - `src/components/ui/` — reusable building blocks: `Button`/`ButtonLink`, `Card`, `Chip`, `Avatar`, `IconBadge`, `Icon`, `Container`, `SectionHeading`, `Accordion`, `TextField`, `SelectField`, `TextAreaField` (shared field styles in `fieldStyles.ts`), `FilterPills`
 - `src/assets/` — icons and images exported from Figma
 - `src/index.css` — design tokens in the Tailwind `@theme` block (colors, Nunito font, type scale, spacing, radius, shadows), taken from the Figma Welcome frame. Use these utilities (`bg-primary`, `text-ink`, `rounded-card`, `text-headline`, …) instead of hard-coded values
-- `src/App.tsx` — route definitions (`/` is `WelcomePage`, `/sign-in` is `SignInPage`; logged-in screens (`/family`, `/calendar`, `/manage`, `/medications`, `/medications/new`) share the pathless `AppLayout` route)
+- `src/App.tsx` — route definitions (`/` is `WelcomePage`, `/sign-in` is `SignInPage`; logged-in screens (`/family`, `/calendar`, `/manage`, `/medications`, `/medications/new`, `/medications/:id/edit`) share the pathless `AppLayout` route)
 - `public/` — static assets served as-is
 - `reference/original-index.html` — a teammate's earlier static HTML version, kept for reference only; it is not part of the build
 

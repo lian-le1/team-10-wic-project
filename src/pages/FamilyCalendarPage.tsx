@@ -7,18 +7,14 @@ import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
-import {
-  dateKey,
-  doseSchedules,
-  dosesForDate,
-  medicationById,
-  medications,
-  memberById,
-  members,
-  now,
-  type CalendarColor,
-} from '../data/placeholder'
+import { ErrorState, LoadingState } from '../components/ui/QueryState'
+import { dateKey } from '../lib/dates'
+import type { CalendarColor, Member } from '../types/models'
+import { useCurrentFamily } from '../hooks/useCurrentFamily'
+import { useMedications } from '../hooks/useMedications'
+import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
+import { dosesOn, takenText, type MedicationData } from '../lib/medications'
 
 type View = 'month' | 'week' | 'day'
 /** 'all' or a member id */
@@ -60,28 +56,32 @@ function monthWeeks(date: Date) {
   return weeks
 }
 
+/** What the calendar draws from: the family's medications, its people and the current time. */
+type Schedule = { data: MedicationData; members: Member[]; now: Date }
+
 /** A day's doses with their medication and person, limited to the active filter. */
-function visibleDoses(date: Date, filter: Filter) {
-  return dosesForDate(date)
-    .map((dose) => {
-      const medication = medicationById(dose.medicationId)
-      return { ...dose, medication, member: memberById(medication.memberId) }
-    })
-    .filter((dose) => filter === 'all' || dose.member.id === filter)
+function visibleDoses({ data, members, now }: Schedule, date: Date, filter: Filter) {
+  return dosesOn(data, date, now).flatMap((dose) => {
+    const medication = data.medications.find((m) => m.id === dose.medicationId)!
+    const member = members.find((m) => m.id === medication.memberId)
+    if (!member || (filter !== 'all' && member.id !== filter)) return []
+    return [{ ...dose, medication, member }]
+  })
 }
 
-// People with a regular schedule get a legend entry; as-needed-only people (Leo) don't.
-const scheduledMemberIds = new Set(doseSchedules.map((s) => medicationById(s.medicationId).memberId))
-
-const filterOptions: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All family' },
-  ...members.map((member) => ({ value: member.id, label: member.firstName })),
-]
-
 export default function FamilyCalendarPage() {
+  const { members } = useCurrentFamily()
+  const { data, isPending, refetch } = useMedications()
   const [filter, setFilter] = useState<Filter>('all')
   const [view, setView] = useState<View>('month')
-  const [selected, setSelected] = useState(now)
+  const [selected, setSelected] = useState(() => new Date())
+  // Ticks each minute, so "today" and taken doses stay current
+  const today = useNow()
+  const schedule: Schedule | undefined = data && { data, members, now: today }
+  const filterOptions: { value: Filter; label: string }[] = [
+    { value: 'all', label: 'All family' },
+    ...members.map((member) => ({ value: member.id, label: member.firstName })),
+  ]
 
   const step = (direction: 1 | -1) =>
     setSelected((date) =>
@@ -106,7 +106,12 @@ export default function FamilyCalendarPage() {
           </h1>
           <p className="text-label leading-[1.6] text-ink-soft">A shared view of your family's medication schedule.</p>
         </div>
-        <ButtonLink href="/medications/new" size="md" icon={<Icon src={plusIcon} />} className="shadow-button">
+        <ButtonLink
+          href={filter === 'all' ? '/medications/new' : `/medications/new?member=${filter}`}
+          size="md"
+          icon={<Icon src={plusIcon} />}
+          className="shadow-button"
+        >
           Add medication
         </ButtonLink>
       </div>
@@ -116,82 +121,93 @@ export default function FamilyCalendarPage() {
         <ViewToggle value={view} onChange={setView} />
       </div>
 
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <Card tone="soft" size="panel" className="min-w-0 flex-1 gap-5.5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-lead leading-normal font-extrabold text-ink" aria-live="polite">
-                {title}
-              </h2>
-              {view === 'day' && <DaySummary date={selected} filter={filter} />}
-            </div>
-            <div className="flex items-center gap-4.5">
-              <IconButton icon={chevronLeftIcon} label={`Previous ${view}`} onClick={() => step(-1)} />
-              <button
-                type="button"
-                onClick={() => setSelected(now)}
-                className="rounded-sm text-caption font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                Today
-              </button>
-              <IconButton icon={chevronRightIcon} label={`Next ${view}`} onClick={() => step(1)} />
-            </div>
-          </div>
-
-          {view === 'day' ? (
-            <DayDoseList date={selected} filter={filter} />
-          ) : (
-            <>
-              <div className="flex flex-col gap-1">
-                <div
-                  aria-hidden="true"
-                  className="grid grid-cols-7 gap-1 pb-4 text-center text-tiny font-bold text-ink-subtle"
-                >
-                  {weekdays.map((day) => (
-                    <span key={day}>{day}</span>
-                  ))}
+      {!schedule ? (
+        isPending ? (
+          <LoadingState label="Loading the schedule…" />
+        ) : (
+          <ErrorState message="We couldn't load the schedule. Check your connection." onRetry={() => void refetch()} />
+        )
+      ) : (
+        <>
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+            <Card tone="soft" size="panel" className="min-w-0 flex-1 gap-5.5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-2">
+                  <h2 className="text-lead leading-normal font-extrabold text-ink" aria-live="polite">
+                    {title}
+                  </h2>
+                  {view === 'day' && <DaySummary schedule={schedule} date={selected} filter={filter} />}
                 </div>
-                {weeks.map((week) => (
-                  <div key={dateKey(week[0])} className="grid grid-cols-7 gap-1">
-                    {week.map((date) => (
-                      <CalendarDay
-                        key={dateKey(date)}
-                        date={date}
-                        filter={filter}
-                        outsideMonth={view === 'month' && date.getMonth() !== selected.getMonth()}
-                        selected={sameDay(date, selected)}
-                        onSelect={() => setSelected(date)}
-                      />
+                <div className="flex items-center gap-4.5">
+                  <IconButton icon={chevronLeftIcon} label={`Previous ${view}`} onClick={() => step(-1)} />
+                  <button
+                    type="button"
+                    onClick={() => setSelected(new Date())}
+                    className="rounded-sm text-caption font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    Today
+                  </button>
+                  <IconButton icon={chevronRightIcon} label={`Next ${view}`} onClick={() => step(1)} />
+                </div>
+              </div>
+
+              {view === 'day' ? (
+                <DayDoseList schedule={schedule} date={selected} filter={filter} />
+              ) : (
+                <>
+                  <div className="flex flex-col gap-1">
+                    <div
+                      aria-hidden="true"
+                      className="grid grid-cols-7 gap-1 pb-4 text-center text-tiny font-bold text-ink-subtle"
+                    >
+                      {weekdays.map((day) => (
+                        <span key={day}>{day}</span>
+                      ))}
+                    </div>
+                    {weeks.map((week) => (
+                      <div key={dateKey(week[0])} className="grid grid-cols-7 gap-1">
+                        {week.map((date) => (
+                          <CalendarDay
+                            key={dateKey(date)}
+                            schedule={schedule}
+                            date={date}
+                            today={today}
+                            filter={filter}
+                            outsideMonth={view === 'month' && date.getMonth() !== selected.getMonth()}
+                            selected={sameDay(date, selected)}
+                            onSelect={() => setSelected(date)}
+                          />
+                        ))}
+                      </div>
                     ))}
                   </div>
-                ))}
-              </div>
-              <Legend filter={filter} />
-            </>
-          )}
-        </Card>
-
-        {view !== 'day' && (
-          <div className="flex flex-col gap-5 xl:w-75 xl:shrink-0">
-            <Card tone="soft" size="panel" className="gap-5">
-              <div className="flex flex-col gap-2">
-                <h2 className="text-title font-extrabold text-ink">
-                  {selected.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-                </h2>
-                <DaySummary date={selected} filter={filter} />
-              </div>
-              <DayDoseList date={selected} filter={filter} compact />
+                  <Legend schedule={schedule} filter={filter} />
+                </>
+              )}
             </Card>
-            <AsNeededNotes filter={filter} />
-          </div>
-        )}
-      </div>
 
-      {view === 'day' && <AsNeededNotes filter={filter} />}
+            {view !== 'day' && (
+              <div className="flex flex-col gap-5 xl:w-75 xl:shrink-0">
+                <Card tone="soft" size="panel" className="gap-5">
+                  <div className="flex flex-col gap-2">
+                    <h2 className="text-title font-extrabold text-ink">
+                      {selected.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                    </h2>
+                    <DaySummary schedule={schedule} date={selected} filter={filter} />
+                  </div>
+                  <DayDoseList schedule={schedule} date={selected} filter={filter} compact />
+                </Card>
+                <AsNeededNotes schedule={schedule} filter={filter} />
+              </div>
+            )}
+          </div>
+
+          {view === 'day' && <AsNeededNotes schedule={schedule} filter={filter} />}
+        </>
+      )}
 
       <p className="text-micro leading-normal text-ink-faint">
-        Illustrative sample information only. CareCapsule does not provide medical advice. Contact your care team with
-        medication questions.
+        CareCapsule does not provide medical advice. Contact your care team with medication questions.
       </p>
     </div>
   )
@@ -205,11 +221,11 @@ function weekOf(date: Date) {
 function weekRangeLabel(start: Date) {
   const end = addDays(start, 6)
   const startLabel = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  const endLabel = end.toLocaleDateString('en-US', {
-    month: start.getMonth() === end.getMonth() ? undefined : 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  // Built by hand: asking for a day and year without a month gives "2026 (day: 29)"
+  const endLabel =
+    start.getMonth() === end.getMonth()
+      ? `${end.getDate()}, ${end.getFullYear()}`
+      : end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   return `${startLabel} – ${endLabel}`
 }
 
@@ -260,22 +276,26 @@ function ViewToggle({ value, onChange }: { value: View; onChange: (value: View) 
 }
 
 function CalendarDay({
+  schedule,
   date,
+  today,
   filter,
   outsideMonth,
   selected,
   onSelect,
 }: {
+  schedule: Schedule
   date: Date
+  today: Date
   filter: Filter
   outsideMonth: boolean
   selected: boolean
   onSelect: () => void
 }) {
-  const doses = outsideMonth ? [] : visibleDoses(date, filter)
+  const doses = outsideMonth ? [] : visibleDoses(schedule, date, filter)
   // One dot per person with doses that day, in schedule order.
   const people = [...new Map(doses.map((dose) => [dose.member.id, dose.member])).values()]
-  const isToday = sameDay(date, now)
+  const isToday = sameDay(date, today)
   const dateLabel = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
   return (
@@ -284,7 +304,7 @@ function CalendarDay({
       onClick={onSelect}
       aria-pressed={selected}
       aria-current={isToday ? 'date' : undefined}
-      aria-label={`${dateLabel}${doses.length ? `, ${doses.length} doses` : ''}`}
+      aria-label={`${dateLabel}${doses.length ? `, ${doseCount(doses.length)}` : ''}`}
       className={cn(
         'flex h-16 min-w-0 flex-col items-start gap-1.5 overflow-hidden rounded-segment p-1.5 text-left transition sm:h-24.5 sm:gap-2.5 sm:p-2.5',
         'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
@@ -324,14 +344,19 @@ function CalendarDay({
           aria-hidden="true"
           className={cn('hidden text-tiny sm:block', selected ? 'text-cornflower-700' : 'text-ink-subtle')}
         >
-          {doses.length} doses
+          {doseCount(doses.length)}
         </span>
       )}
     </button>
   )
 }
 
-function Legend({ filter }: { filter: Filter }) {
+const doseCount = (count: number) => `${count} ${count === 1 ? 'dose' : 'doses'}`
+
+function Legend({ schedule: { data, members }, filter }: { schedule: Schedule; filter: Filter }) {
+  // People with a regular schedule get a legend entry; as-needed-only people don't.
+  const scheduled = new Set(data.schedules.map((s) => s.medicationId))
+  const scheduledMemberIds = new Set(data.medications.filter((m) => scheduled.has(m.id)).map((m) => m.memberId))
   const shown = members.filter((m) => scheduledMemberIds.has(m.id) && (filter === 'all' || m.id === filter))
   if (shown.length === 0) return null
   return (
@@ -347,14 +372,21 @@ function Legend({ filter }: { filter: Filter }) {
 }
 
 /** "6 scheduled · 3 taken · 3 upcoming", or a note when nothing is scheduled. */
-function DaySummary({ date, filter }: { date: Date; filter: Filter }) {
-  const doses = visibleDoses(date, filter)
-  const taken = doses.filter((dose) => dose.status === 'taken').length
-  const upcoming = doses.length - taken
-  const who = filter === 'all' ? 'your family' : memberById(filter).firstName
+function DaySummary({ schedule, date, filter }: { schedule: Schedule; date: Date; filter: Filter }) {
+  const doses = visibleDoses(schedule, date, filter)
+  const count = (status: string) => doses.filter((dose) => dose.status === status).length
+  const taken = count('taken')
+  const notLogged = count('not-logged')
+  const upcoming = count('upcoming')
+  const who = filter === 'all' ? 'your family' : schedule.members.find((m) => m.id === filter)?.firstName
 
   const summary = doses.length
-    ? [`${doses.length} scheduled`, taken && `${taken} taken`, upcoming && `${upcoming} upcoming`]
+    ? [
+        `${doses.length} scheduled`,
+        taken && `${taken} taken`,
+        notLogged && `${notLogged} not logged`,
+        upcoming && `${upcoming} upcoming`,
+      ]
         .filter(Boolean)
         .join(' · ')
     : `No scheduled doses for ${who} on this day.`
@@ -362,8 +394,18 @@ function DaySummary({ date, filter }: { date: Date; filter: Filter }) {
 }
 
 /** The selected day's doses. `compact` is the narrow side-panel version. */
-function DayDoseList({ date, filter, compact = false }: { date: Date; filter: Filter; compact?: boolean }) {
-  const doses = visibleDoses(date, filter)
+function DayDoseList({
+  schedule,
+  date,
+  filter,
+  compact = false,
+}: {
+  schedule: Schedule
+  date: Date
+  filter: Filter
+  compact?: boolean
+}) {
+  const doses = visibleDoses(schedule, date, filter)
   if (doses.length === 0) return null
 
   return (
@@ -377,12 +419,14 @@ function DayDoseList({ date, filter, compact = false }: { date: Date; filter: Fi
             <span className="text-micro text-ink-subtle">{dose.member.firstName}</span>
           </div>
           <p className="text-caption text-ink">
-            {dose.medication.name} · {dose.medication.strength}
+            {[dose.medication.name, dose.medication.strength].filter(Boolean).join(' · ')}
           </p>
           {dose.status === 'taken' ? (
-            <p className="text-micro font-bold text-primary">✓ Taken</p>
+            <p className="text-micro font-bold text-primary">
+              ✓ {takenText(dose, schedule.members, dateKey(date))}
+            </p>
           ) : (
-            <p className="text-micro text-dusk">Upcoming</p>
+            <p className="text-micro text-dusk">{dose.status === 'upcoming' ? 'Upcoming' : 'Not logged'}</p>
           )}
         </li>
       ))}
@@ -390,10 +434,18 @@ function DayDoseList({ date, filter, compact = false }: { date: Date; filter: Fi
   )
 }
 
-function AsNeededNotes({ filter }: { filter: Filter }) {
-  const notes = medications
-    .filter((medication) => medication.asNeeded && (filter === 'all' || medication.memberId === filter))
-    .map((medication) => ({ medication, member: memberById(medication.memberId) }))
+function AsNeededNotes({ schedule: { data, members, now }, filter }: { schedule: Schedule; filter: Filter }) {
+  const notes = data.medications
+    .filter(
+      (medication) =>
+        medication.asNeeded &&
+        (!medication.endDate || dateKey(now) <= medication.endDate) &&
+        (filter === 'all' || medication.memberId === filter),
+    )
+    .flatMap((medication) => {
+      const member = members.find((m) => m.id === medication.memberId)
+      return member ? [{ medication, member }] : []
+    })
 
   if (notes.length === 0) return null
   return (

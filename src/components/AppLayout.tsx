@@ -10,8 +10,10 @@ import houseHeartIcon from '../assets/icons/house-heart.svg'
 import houseIcon from '../assets/icons/house.svg'
 import pillIcon from '../assets/icons/pill-md.svg'
 import usersIcon from '../assets/icons/users.svg'
-import { currentMember, family, now } from '../data/placeholder'
+import { useCurrentFamily } from '../hooks/useCurrentFamily'
+import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
+import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
 import { supabase } from '../lib/supabase'
 import Logo from './Logo'
@@ -26,11 +28,11 @@ const navItems = [
   { to: '/medications', label: 'Medication inventory', icon: pillIcon },
 ]
 
-const currentMemberName = `${currentMember.firstName} ${currentMember.lastName}`
-
 /** Shell for every logged-in screen: sidebar navigation, utility bar, and the page in <Outlet />. */
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { currentMember } = useCurrentFamily()
+  const now = useNow()
 
   return (
     <div className="flex min-h-screen bg-canvas">
@@ -77,7 +79,7 @@ export default function AppLayout() {
             </p>
             {/* Notifications aren't built yet, so the bell is decorative for now. */}
             <Icon src={bellIcon} />
-            <Avatar initials={initials(currentMemberName)} tone="primary" size="xs" />
+            <Avatar initials={initials(fullName(currentMember))} tone="primary" size="xs" />
           </div>
         </header>
 
@@ -114,6 +116,8 @@ function LogOutButton() {
 
 /** Sidebar contents, shared by the desktop column and the mobile menu. `onNavigate` lets the mobile menu close itself. */
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const { family, currentMember } = useCurrentFamily()
+  const currentMemberName = fullName(currentMember)
   return (
     <div className="flex min-h-full flex-col gap-8 px-5 pt-8 pb-6">
       <Logo size="sm" to="/family" />
@@ -123,7 +127,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Icon src={houseHeartIcon} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-label font-bold text-ink">{family.name}</p>
-          <p className="text-tiny font-semibold text-ink-soft">{family.memberIds.length} members · Switch</p>
+          <p className="text-tiny font-semibold text-ink-soft">
+            {family.memberIds.length} {family.memberIds.length === 1 ? 'member' : 'members'} · Switch
+          </p>
         </div>
         <Icon src={chevronsUpDownIcon} />
       </div>

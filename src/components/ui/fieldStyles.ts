@@ -19,6 +19,11 @@ export const fieldControlClasses: Record<FieldTone, string> = {
   ),
 }
 
+export const fieldErrorClasses = 'text-eyebrow leading-normal font-bold text-cornflower-700'
+
+/** Added to a control that has an error. */
+export const fieldInvalidClasses = 'aria-invalid:border-2 aria-invalid:border-cornflower-700'
+
 /** Height of single-line controls (inputs, selects). Kept separate so a textarea can size itself. */
 export const fieldHeightClasses: Record<FieldTone, string> = {
   default: 'h-12.5',

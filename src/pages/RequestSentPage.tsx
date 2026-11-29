@@ -11,6 +11,7 @@ import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
+import { useTableChanges } from '../hooks/useLiveUpdates'
 import { useAuth } from '../lib/auth'
 import { initials } from '../lib/initials'
 import { cancelRequest, getMyMemberships, homePath } from '../lib/membership'
@@ -81,6 +82,25 @@ export default function RequestSentPage() {
       current = false
     }
   }, [userId, inviteCode, navigate])
+
+  // Move on as soon as the coordinator answers, without waiting for the button
+  useTableChanges(
+    ['family_members'],
+    () => {
+      if (!request || closed) return
+      getMyMemberships(userId)
+        .then((memberships) => {
+          const mine = memberships.find((m) => m.id === request.id)
+          if (mine?.status === 'approved') navigate('/family')
+          else if (mine && mine.status !== 'pending') {
+            setClosed(true)
+            setMessage('This request is no longer open. You can send a new one with an invitation code.')
+          }
+        })
+        .catch(() => {}) // "Check request status" is still there
+    },
+    `user_id=eq.${userId}`,
+  )
 
   if (!request) {
     return (

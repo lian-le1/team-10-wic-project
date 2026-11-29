@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import briefcaseMedicalIcon from '../assets/icons/briefcase-medical.svg'
 import chevronUpIcon from '../assets/icons/chevron-up-cornflower.svg'
@@ -13,23 +13,23 @@ import { Button } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
-import {
-  currentMember,
-  currentMemberId,
-  family,
-  medicationById,
-  medications,
-  memberById,
-  now,
-  todaysCheckIns,
-  todaysDoses,
-  type Member,
-} from '../data/placeholder'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
+import TextAreaField from '../components/ui/TextAreaField'
+import { dateKey } from '../lib/dates'
+import type { CheckIn, Member } from '../types/models'
+import { useCurrentFamily } from '../hooks/useCurrentFamily'
+import { useMemberActivity, useSendCheckIn } from '../hooks/useFamilyManagement'
+import { useMedications } from '../hooks/useMedications'
+import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
+import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
+import { dosesOn, takenText, type MedicationData, isActiveMedication } from '../lib/medications'
 
-const fullName = (member: Member) => `${member.firstName} ${member.lastName}`
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+
+const linkClasses =
+  'rounded-sm text-caption font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 function greeting(date: Date) {
   const hour = date.getHours()
@@ -41,6 +41,7 @@ function greeting(date: Date) {
 /** "In 1 hr 30 min" when it's soon, otherwise a friendly part of the day. */
 function whenLabel(dueAt: Date, from: Date) {
   const minutes = Math.round((dueAt.getTime() - from.getTime()) / 60000)
+  if (minutes < 1) return 'Now'
   if (minutes < 180) {
     const hours = Math.floor(minutes / 60)
     const rest = minutes % 60
@@ -52,18 +53,32 @@ function whenLabel(dueAt: Date, from: Date) {
   return 'Tonight'
 }
 
-// Everything the screen shows, derived from the placeholder data.
-const doses = todaysDoses.map((dose) => {
-  const medication = medicationById(dose.medicationId)
-  return { ...dose, medication, member: memberById(medication.memberId) }
-})
-const takenCount = doses.filter((dose) => dose.status === 'taken').length
-const upcomingDoses = doses.filter((dose) => dose.status === 'upcoming')
-const asNeeded = medications.filter((medication) => medication.asNeeded)
-const checkedInIds = new Set(todaysCheckIns.map((checkIn) => checkIn.memberId))
-const notCheckedIn = family.memberIds.filter((id) => !checkedInIds.has(id)).map(memberById)
+/** Today's doses with their medication and person, in time order. */
+function dosesToday(data: MedicationData, members: Member[], now: Date) {
+  return dosesOn(data, now, now).flatMap((dose) => {
+    const medication = data.medications.find((m) => m.id === dose.medicationId)!
+    const member = members.find((m) => m.id === medication.memberId)
+    return member ? [{ ...dose, medication, member }] : []
+  })
+}
+
+type Dose = ReturnType<typeof dosesToday>[number]
+type Query = { isPending: boolean; refetch: () => unknown }
 
 export default function FamilyOverviewPage() {
+  const { members, currentMember } = useCurrentFamily()
+  const medications = useMedications()
+  const activity = useMemberActivity()
+  const now = useNow()
+  const [writing, setWriting] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  const doses = medications.data && dosesToday(medications.data, members, now)
+  const takenCount = doses?.filter((dose) => dose.status === 'taken').length ?? 0
+  const activeCount = medications.data?.medications.filter(isActiveMedication).length
+  const checkIns = activity.data?.checkIns
+  const checkedInCount = checkIns && new Set(checkIns.map((c) => c.memberId)).size
+
   return (
     <div className="flex flex-col gap-7 px-5 py-8 md:p-10">
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -75,57 +90,145 @@ export default function FamilyOverviewPage() {
             A little overview of the people you care about.
           </p>
         </div>
-        {/* Check-ins can't be sent until there's a backend. */}
-        <Button size="md" icon={<Icon src={messageCircleHeartIcon} />}>
+        <Button
+          size="md"
+          icon={<Icon src={messageCircleHeartIcon} />}
+          aria-expanded={writing}
+          onClick={() => {
+            setSent(false)
+            setWriting((value) => !value)
+          }}
+        >
           Send a check-in
         </Button>
       </div>
 
+      {writing && (
+        <CheckInForm
+          onCancel={() => setWriting(false)}
+          onSent={() => {
+            setWriting(false)
+            setSent(true)
+          }}
+        />
+      )}
+      <p role="status" className="text-label font-bold text-primary empty:hidden">
+        {sent && 'Your check-in was shared with your family.'}
+      </p>
+
       <section aria-label="Today at a glance" className="grid gap-5 md:grid-cols-3">
         <Card tone="mint" size="sm" className="gap-4">
           <MetricLabel label="Today's doses" icon={pillIcon} className="text-ink-soft" />
-          <MetricValue value={`${takenCount} of ${doses.length}`} caption="taken today" />
+          <MetricValue value={doses ? `${takenCount} of ${doses.length}` : '–'} caption="taken today" />
           <div
             role="progressbar"
             aria-label="Doses taken today"
             aria-valuemin={0}
-            aria-valuemax={doses.length}
+            aria-valuemax={doses?.length ?? 0}
             aria-valuenow={takenCount}
             className="h-1.5 w-full overflow-hidden rounded-segment bg-mint-300"
           >
             <div
               className="h-full rounded-segment bg-primary"
-              style={{ width: `${(takenCount / doses.length) * 100}%` }}
+              style={{ width: doses?.length ? `${(takenCount / doses.length) * 100}%` : 0 }}
             />
           </div>
+          <SectionLink to="/calendar">Open calendar ↗</SectionLink>
         </Card>
         <Card tone="cornflower" size="sm" className="gap-4">
           <MetricLabel label="Family check-ins" icon={heartCornflowerIcon} className="text-cornflower-700" />
           <MetricValue
-            value={`${checkedInIds.size} of ${family.memberIds.length}`}
-            caption="feeling connected"
+            value={checkedInCount === undefined ? '–' : `${checkedInCount} of ${members.length}`}
+            caption="checked in today"
             className="text-cornflower-700"
           />
+          <SectionLink to="/manage">See your family ↗</SectionLink>
         </Card>
         <Card tone="surface" size="sm" className="gap-4">
           <MetricLabel label="Active medications" icon={briefcaseMedicalIcon} className="text-primary" />
-          <MetricValue value={String(medications.length)} caption="across your family" />
+          <MetricValue value={activeCount === undefined ? '–' : String(activeCount)} caption="across your family" />
+          <SectionLink to="/medications?member=all">Open inventory ↗</SectionLink>
         </Card>
       </section>
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <TodaysSchedule />
+        <TodaysSchedule query={medications} data={medications.data} doses={doses} now={now} />
         <div className="flex flex-col gap-5 xl:w-85 xl:shrink-0">
-          <UpcomingMedications />
-          <FamilyCheckIns />
+          <UpcomingMedications query={medications} doses={doses} now={now} />
+          <FamilyCheckIns query={activity} checkIns={checkIns} />
         </div>
       </div>
 
       <p className="text-micro leading-normal font-semibold text-primary">
-        Illustrative sample information only. CareCapsule does not provide medical advice. Contact your care team with
-        medication questions.
+        CareCapsule does not provide medical advice. Contact your care team with medication questions.
       </p>
     </div>
+  )
+}
+
+/** A short message from the signed-in member. */
+function CheckInForm({ onSent, onCancel }: { onSent: () => void; onCancel: () => void }) {
+  const save = useSendCheckIn()
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (save.isPending) return
+    if (!message.trim()) {
+      setError('Write a few words first.')
+      return
+    }
+    save.mutate(message.trim(), { onSuccess: onSent })
+  }
+
+  return (
+    <Card tone="soft" size="panel">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <TextAreaField
+          label="Your check-in"
+          value={message}
+          onChange={(event) => {
+            setMessage(event.target.value)
+            setError('')
+          }}
+          error={error}
+          rows={2}
+          maxLength={280}
+          autoFocus
+          placeholder="e.g., Morning meds taken. Feeling good!"
+        />
+        <p className="text-micro font-semibold text-ink-subtle">
+          Everyone in your family can read this. No notification is sent.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" size="sm" disabled={save.isPending}>
+            {save.isPending ? 'Saving…' : 'Share check-in'}
+          </Button>
+          <Button variant="quiet" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+        {save.isError && <ErrorState message="Your check-in didn't save. Check your connection and try again." />}
+      </form>
+    </Card>
+  )
+}
+
+function SectionLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={cn(linkClasses, 'self-start')}>
+      {children}
+    </Link>
+  )
+}
+
+/** Shown in place of a section whose data hasn't arrived. */
+function Waiting({ query, what }: { query: Query; what: string }) {
+  return query.isPending ? (
+    <LoadingState label={`Loading ${what}…`} />
+  ) : (
+    <ErrorState message={`We couldn't load ${what}.`} onRetry={() => void query.refetch()} />
   )
 }
 
@@ -147,72 +250,98 @@ function MetricValue({ value, caption, className }: { value: string; caption: st
   )
 }
 
-function TodaysSchedule() {
+function TodaysSchedule({
+  query,
+  data,
+  doses,
+  now,
+}: {
+  query: Query
+  data?: MedicationData
+  doses?: Dose[]
+  now: Date
+}) {
+  const { members, currentMember } = useCurrentFamily()
+  const today = dateKey(now)
+  const asNeeded = (data?.medications ?? []).filter((m) => m.asNeeded && isActiveMedication(m))
+
   return (
     <Card size="panel" className="min-w-0 flex-1 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1.25">
           <h2 className="text-title font-extrabold text-ink">Today's schedule</h2>
           <p className="text-caption font-semibold text-ink-subtle">
-            {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · {doses.length}{' '}
-            scheduled doses
+            {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {doses && ` · ${doses.length} scheduled ${doses.length === 1 ? 'dose' : 'doses'}`}
           </p>
         </div>
-        <Link
-          to="/calendar"
-          className="rounded-sm text-caption font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
+        <Link to="/calendar" className={linkClasses}>
           View calendar ↗
         </Link>
       </div>
 
-      <div>
-        <div aria-hidden="true" className="hidden gap-4 pb-5 text-micro font-bold text-ink-subtle sm:flex">
-          <span className="w-20.5">TIME</span>
-          <span className="flex-1">PERSON &amp; MEDICATION</span>
-          <span className="w-22.5">STATUS</span>
+      {!doses ? (
+        <Waiting query={query} what="today's schedule" />
+      ) : doses.length === 0 ? (
+        <EmptyState>No doses are scheduled for today.</EmptyState>
+      ) : (
+        <div>
+          <div aria-hidden="true" className="hidden gap-4 pb-5 text-micro font-bold text-ink-subtle sm:flex">
+            <span className="w-20.5">TIME</span>
+            <span className="flex-1">PERSON &amp; MEDICATION</span>
+            <span className="w-22.5">STATUS</span>
+          </div>
+          <ul>
+            {doses.map((dose) => {
+              const isSelf = dose.member.id === currentMember.id
+              return (
+                <li key={dose.id} className="flex items-center gap-3 border-b border-primary py-3.25 sm:gap-4">
+                  <time
+                    dateTime={dose.dueAt}
+                    className="w-16 shrink-0 text-caption font-semibold text-ink-subtle sm:w-20.5"
+                  >
+                    {formatTime(dose.dueAt)}
+                  </time>
+                  {/* The first name is shown below, so the avatar can go on narrow screens to give the name room. */}
+                  <span className="hidden sm:block">
+                    <Avatar initials={initials(fullName(dose.member))} tone={isSelf ? 'self' : 'mint'} size="sm" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.25">
+                    <p className="text-label font-bold text-ink">
+                      {[dose.medication.name, dose.medication.strength].filter(Boolean).join(' · ')}
+                    </p>
+                    <p className="text-caption font-semibold text-ink-subtle">{dose.member.firstName}</p>
+                    {dose.status === 'taken' && (
+                      <p className="text-micro font-semibold text-primary">{takenText(dose, members, today)}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 justify-end sm:w-22.5">
+                    <Chip variant="tag" tone={dose.status === 'taken' ? 'mint' : 'quiet'}>
+                      {dose.status === 'taken' ? 'Taken' : dose.status === 'upcoming' ? 'Upcoming' : 'Not logged'}
+                    </Chip>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         </div>
-        <ul>
-          {doses.map((dose) => {
-            const isSelf = dose.member.id === currentMemberId
-            return (
-              <li key={dose.id} className="flex items-center gap-3 border-b border-primary py-3.25 sm:gap-4">
-                <time dateTime={dose.dueAt} className="w-16 shrink-0 text-caption font-semibold text-ink-subtle sm:w-20.5">
-                  {formatTime(dose.dueAt)}
-                </time>
-                {/* The first name is shown below, so the avatar can go on narrow screens to give the name room. */}
-                <span className="hidden sm:block">
-                  <Avatar initials={initials(fullName(dose.member))} tone={isSelf ? 'self' : 'mint'} size="sm" />
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-                  <p className="text-label font-bold text-ink">
-                    {dose.medication.name} · {dose.medication.strength}
-                  </p>
-                  <p className="text-caption font-semibold text-ink-subtle">{dose.member.firstName}</p>
-                </div>
-                <div className="flex shrink-0 justify-end sm:w-22.5">
-                  <Chip variant="tag" tone={dose.status === 'taken' ? 'mint' : 'quiet'}>
-                    {dose.status === 'taken' ? 'Taken' : 'Upcoming'}
-                  </Chip>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
+      )}
 
-      {asNeeded.map((medication) => (
-        <p key={medication.id} className="text-caption leading-normal font-semibold text-ink-subtle">
-          {memberById(medication.memberId).firstName}'s {medication.name} is listed as needed and has no scheduled dose
-          today.
-        </p>
-      ))}
+      {asNeeded.map((medication) => {
+        const member = members.find((m) => m.id === medication.memberId)
+        return (
+          <p key={medication.id} className="text-caption leading-normal font-semibold text-ink-subtle">
+            {member?.firstName}'s {medication.name} is listed as needed and has no scheduled time.
+          </p>
+        )
+      })}
     </Card>
   )
 }
 
-function UpcomingMedications() {
+function UpcomingMedications({ query, doses, now }: { query: Query; doses?: Dose[]; now: Date }) {
   const [open, setOpen] = useState(true)
+  const upcoming = doses?.filter((dose) => dose.status === 'upcoming')
 
   return (
     <Card tone="cornflower" size="panel" className="gap-5">
@@ -230,59 +359,95 @@ function UpcomingMedications() {
         </button>
       </h2>
       {open && (
-        <ul id="upcoming-medications" className="flex flex-col gap-5">
-          {upcomingDoses.map((dose) => (
-            <li key={dose.id} className="flex items-start gap-3 text-caption text-cornflower-700">
-              <Icon src={clockIcon} />
-              <div className="flex flex-col gap-1.25">
-                <p className="font-bold">
-                  {formatTime(dose.dueAt)} · {whenLabel(new Date(dose.dueAt), now)}
-                </p>
-                <p className="font-semibold">
-                  {dose.member.firstName} · {dose.medication.name}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div id="upcoming-medications" className="flex flex-col gap-5">
+          {!upcoming ? (
+            <Waiting query={query} what="upcoming doses" />
+          ) : upcoming.length === 0 ? (
+            <p className="text-caption font-semibold text-cornflower-700">No more doses scheduled today.</p>
+          ) : (
+            <ul className="flex flex-col gap-5">
+              {upcoming.map((dose) => (
+                <li key={dose.id} className="flex items-start gap-3 text-caption text-cornflower-700">
+                  <Icon src={clockIcon} />
+                  <div className="flex flex-col gap-1.25">
+                    <p className="font-bold">
+                      {formatTime(dose.dueAt)} · {whenLabel(new Date(dose.dueAt), now)}
+                    </p>
+                    <p className="font-semibold">
+                      {dose.member.firstName} · {dose.medication.name}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <SectionLink to="/calendar">View calendar ↗</SectionLink>
+        </div>
       )}
     </Card>
   )
 }
 
-function FamilyCheckIns() {
+function FamilyCheckIns({ query, checkIns }: { query: Query; checkIns?: CheckIn[] }) {
+  const { members, currentMember, withoutLogin } = useCurrentFamily()
+  const [nudged, setNudged] = useState('')
+  const checkedIn = new Set(checkIns?.map((c) => c.memberId))
+  // People without a login can't check in, and you don't nudge yourself
+  const waitingOn = members.filter(
+    (m) => m.id !== currentMember.id && !withoutLogin.includes(m.id) && !checkedIn.has(m.id),
+  )
+
   return (
     <Card size="panel" className="gap-5">
       <div className="flex items-start justify-between">
         <h2 className="text-body-xl leading-normal font-extrabold text-ink">Family check-ins</h2>
         <Icon src={heartIcon} />
       </div>
-      <ul className="flex flex-col gap-5">
-        {todaysCheckIns.map((checkIn) => {
-          const member = memberById(checkIn.memberId)
-          return (
-            <li key={checkIn.id} className="flex items-start gap-2.5 text-caption">
-              <Avatar initials={initials(fullName(member))} size="xs" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-                <p className="font-bold text-ink">
-                  {member.id === currentMemberId ? 'You' : member.firstName} · {formatTime(checkIn.sentAt)}
-                </p>
-                <p className="leading-normal font-semibold text-ink-soft">"{checkIn.message}"</p>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      {/* Nudges need a backend; these buttons do nothing yet. */}
-      {notCheckedIn.map((member) => (
-        <button
-          key={member.id}
-          type="button"
-          className="self-start rounded-sm text-left text-caption font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
-        >
-          {member.firstName} hasn't checked in yet · Send a nudge ↗
-        </button>
-      ))}
+
+      {!checkIns ? (
+        <Waiting query={query} what="check-ins" />
+      ) : (
+        <>
+          {checkIns.length === 0 ? (
+            <EmptyState>No check-ins yet today.</EmptyState>
+          ) : (
+            <ul className="flex flex-col gap-5">
+              {checkIns.map((checkIn) => {
+                const member = members.find((m) => m.id === checkIn.memberId)
+                if (!member) return null
+                return (
+                  <li key={checkIn.id} className="flex items-start gap-2.5 text-caption">
+                    <Avatar initials={initials(fullName(member))} size="xs" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.25">
+                      <p className="font-bold text-ink">
+                        {member.id === currentMember.id ? 'You' : member.firstName} · {formatTime(checkIn.sentAt)}
+                      </p>
+                      <p className="leading-normal font-semibold wrap-break-word text-ink-soft">"{checkIn.message}"</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          {waitingOn.map((member) => (
+            <button
+              key={member.id}
+              type="button"
+              onClick={() => setNudged(member.firstName)}
+              className="self-start rounded-sm text-left text-caption font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
+            >
+              {member.firstName} hasn't checked in yet · Send a nudge ↗
+            </button>
+          ))}
+          {/* Notifications aren't built, so say plainly that nothing was sent */}
+          <p role="status" className="rounded-brand-sm bg-mint-50 p-3 text-caption font-semibold text-ink empty:hidden">
+            {nudged &&
+              `Nice thought! Nudges aren't sent yet, so ${nudged} won't be notified. A quick call or text will reach them.`}
+          </p>
+        </>
+      )}
+
+      <SectionLink to="/manage">See your family ↗</SectionLink>
     </Card>
   )
 }

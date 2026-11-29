@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout.tsx'
 import AddMedicationPage from './pages/AddMedicationPage.tsx'
+import EditMedicationPage from './pages/EditMedicationPage.tsx'
 import Layout from './components/Layout.tsx'
 import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
 import FamilyManagementPage from './pages/FamilyManagementPage.tsx'
@@ -10,6 +11,7 @@ import MedicationInventoryPage from './pages/MedicationInventoryPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import RequestSentPage from './pages/RequestSentPage.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
+import RequireMember from './components/RequireMember.tsx'
 import SignInPage from './pages/SignInPage.tsx'
 import WelcomePage from './pages/WelcomePage.tsx'
 
@@ -26,12 +28,15 @@ export default function App() {
       </Route>
 
       <Route element={<RequireAuth />}>
-        <Route element={<AppLayout />}>
-          <Route path="family" element={<FamilyOverviewPage />} />
-          <Route path="calendar" element={<FamilyCalendarPage />} />
-          <Route path="manage" element={<FamilyManagementPage />} />
-          <Route path="medications" element={<MedicationInventoryPage />} />
-          <Route path="medications/new" element={<AddMedicationPage />} />
+        <Route element={<RequireMember />}>
+          <Route element={<AppLayout />}>
+            <Route path="family" element={<FamilyOverviewPage />} />
+            <Route path="calendar" element={<FamilyCalendarPage />} />
+            <Route path="manage" element={<FamilyManagementPage />} />
+            <Route path="medications" element={<MedicationInventoryPage />} />
+            <Route path="medications/new" element={<AddMedicationPage />} />
+            <Route path="medications/:id/edit" element={<EditMedicationPage />} />
+          </Route>
         </Route>
       </Route>
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import chevronRightIcon from '../assets/icons/chevron-right-sm.svg'
 import messageSquarePlusIcon from '../assets/icons/message-square-plus.svg'
@@ -15,104 +15,123 @@ import Chip from '../components/ui/Chip'
 import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
+import TextField from '../components/ui/TextField'
+import { dateKey } from '../lib/dates'
+import type { CareContact, HealthNote, Medication, Member, ScheduledDose } from '../types/models'
+import { useCurrentFamily } from '../hooks/useCurrentFamily'
 import {
-  careContacts,
-  currentMemberId,
-  dateKey,
-  doseSchedules,
-  family,
-  healthNotes,
-  isActiveMedication,
-  medicationById,
-  medications,
-  memberById,
-  members,
-  now,
-  todaysDoses,
-  type HealthNote,
-  type Medication,
-  type Member,
-} from '../data/placeholder'
+  useAddHealthNote,
+  useDeleteMedication,
+  useMarkDoseTaken,
+  useMedications,
+  useUpdateSupply,
+} from '../hooks/useMedications'
+import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
+import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
+import { dosesOn, type MedicationData, isActiveMedication } from '../lib/medications'
 
 /** 'all' or a member id */
 type Filter = string
 
-const fullName = (member: Member) => `${member.firstName} ${member.lastName}`
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const saveFailed = "That didn't save. Check your connection and try again."
+const linkClasses =
+  'rounded-sm font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 /** "YYYY-MM-DD" → "October 1, 2026" (parsed as a local date, not UTC) */
 const formatDate = (
   day: string,
   options: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' },
 ) => new Date(`${day}T00:00:00`).toLocaleDateString('en-US', options)
 
-/** Scheduled times for a medication, e.g. "8:00 AM & 6:00 PM"; empty for as-needed. */
-function scheduleTimes(medication: Medication) {
-  return doseSchedules
+/** Scheduled times, e.g. "8:00 AM & 6:00 PM"; empty when there are none. */
+function scheduleTimes(data: MedicationData, medication: Medication) {
+  return data.schedules
     .filter((s) => s.medicationId === medication.id)
     .map((s) => formatTime(`2000-01-01T${s.time}:00`))
     .join(' & ')
 }
 
-function todaysStatus(medication: Medication) {
+/** e.g. "Daily · 8:00 AM", "As needed", or the recorded frequency when there are no times. */
+function scheduleLabel(data: MedicationData, medication: Medication) {
+  if (medication.asNeeded) return 'As needed'
+  const times = scheduleTimes(data, medication)
+  if (times) return `Daily · ${times}`
+  return [medication.frequency, 'No set times'].filter(Boolean).join(' · ')
+}
+
+/** `doses` are this medication's doses today. */
+function todaysStatus(medication: Medication, doses: ScheduledDose[]) {
   if (medication.asNeeded) return 'As needed · No fixed time'
-  const doses = todaysDoses.filter((d) => d.medicationId === medication.id)
   if (doses.length === 0) return 'Not scheduled today'
   const taken = doses.filter((d) => d.status === 'taken')
+  const next = doses.find((d) => d.status === 'upcoming')
   const lastTaken = taken.at(-1)?.takenAt
   if (taken.length === doses.length) return `Taken · ${formatTime(lastTaken!)}`
   if (taken.length > 0) return `${taken.length} of ${doses.length} taken · ${formatTime(lastTaken!)}`
-  return `Upcoming · ${formatTime(doses[0].dueAt)}`
+  if (next) return `Upcoming · ${formatTime(next.dueAt)}`
+  return 'Not logged'
 }
 
 function statusChip(medication: Medication): { label: string; tone: 'mint' | 'quiet' } {
   if (isActiveMedication(medication)) return { label: 'Active', tone: 'mint' }
-  return medication.startDate > dateKey(now)
+  return medication.startDate > dateKey(new Date())
     ? { label: `Starts ${formatDate(medication.startDate, { month: 'short', day: 'numeric' })}`, tone: 'quiet' }
     : { label: 'Ended', tone: 'quiet' }
 }
 
-const activeCount = medications.filter(isActiveMedication).length
-const medicationsFor = (memberId: string) => medications.filter((m) => m.memberId === memberId)
-const membersWithMedications = members.filter((m) => medicationsFor(m.id).length > 0)
-
-const filterOptions: { value: Filter; label: string; count: number }[] = [
-  { value: 'all', label: 'All family', count: medications.length },
-  ...membersWithMedications.map((m) => ({ value: m.id, label: m.firstName, count: medicationsFor(m.id).length })),
-]
-
-/**
- * Where the screen opens. Other screens link here with ?member=<id> and/or ?medication=<id>;
- * without them it opens on the first person's medications, as in the design.
- */
-function initialSelection(params: URLSearchParams): { filter: Filter; medicationId: string } {
-  const medication = medications.find((m) => m.id === params.get('medication'))
-  const memberParam = params.get('member')
-  const member = memberParam === 'all' ? null : membersWithMedications.find((m) => m.id === memberParam)
-  if (medication) return { filter: memberParam === 'all' ? 'all' : medication.memberId, medicationId: medication.id }
-  if (memberParam === 'all') return { filter: 'all', medicationId: medications[0].id }
-  const person = member ?? membersWithMedications[0]
-  return { filter: person.id, medicationId: medicationsFor(person.id)[0].id }
-}
-
 export default function MedicationInventoryPage() {
-  const [searchParams] = useSearchParams()
-  const [initial] = useState(() => initialSelection(searchParams))
-  const [filter, setFilter] = useState<Filter>(initial.filter)
-  const [selectedId, setSelectedId] = useState(initial.medicationId)
-  // Saved notes only live on this screen until Supabase is connected.
-  const [notes, setNotes] = useState<HealthNote[]>(healthNotes)
+  const { family, members } = useCurrentFamily()
+  const { data, isPending, isFetching, refetch } = useMedications()
+  // The address holds the selection, so links from other pages (and Back) work:
+  // ?member=<id> or "all", and ?medication=<id>
+  const [searchParams, setSearchParams] = useSearchParams()
+  const memberParam = searchParams.get('member')
+  // Held here so the result stays visible after the deleted medication's card is gone
+  const remove = useDeleteMedication()
 
-  const shownMembers = filter === 'all' ? membersWithMedications : [memberById(filter)]
-  const selected = medicationById(selectedId)
-  const selectedMember = memberById(selected.memberId)
+  const medications = data?.medications ?? []
+  const medicationsFor = (memberId: string) => medications.filter((m) => m.memberId === memberId)
+  const membersWithMedications = members.filter((m) => medicationsFor(m.id).length > 0)
+  const activeCount = medications.filter(isActiveMedication).length
 
-  const changeFilter = (value: Filter) => {
-    setFilter(value)
-    // Keep the selection inside the filter: jump to that person's first medication.
-    if (value !== 'all' && selected.memberId !== value) setSelectedId(medicationsFor(value)[0].id)
+  // Without a usable link, open on the first person's medications, as in the design.
+  const picked = medications.find((m) => m.id === searchParams.get('medication'))
+  const filter: Filter =
+    memberParam === 'all' || members.some((m) => m.id === memberParam)
+      ? memberParam!
+      : (picked?.memberId ?? membersWithMedications[0]?.id ?? 'all')
+  const shownMembers = filter === 'all' ? membersWithMedications : members.filter((m) => m.id === filter)
+  const selected =
+    picked && (filter === 'all' || picked.memberId === filter)
+      ? picked
+      : medications.find((m) => filter === 'all' || m.memberId === filter)
+  // Whose notes and care team to show, even before they have a medication
+  const person = members.find((m) => m.id === (selected?.memberId ?? filter))
+
+  const show = (member: Filter, medicationId?: string) => {
+    remove.reset()
+    setSearchParams({ member, ...(medicationId && { medication: medicationId }) }, { replace: true })
   }
+  const changeFilter = (value: Filter) =>
+    show(value, selected && (value === 'all' || selected.memberId === value) ? selected.id : undefined)
+
+  // Put the default selection in the address, so a live update from someone else
+  // can't swap the medication on screen just before a tap
+  const selectedId = selected?.id
+  const unpinned = !isFetching && selectedId !== undefined && searchParams.get('medication') !== selectedId
+  useEffect(() => {
+    if (unpinned) setSearchParams({ member: filter, medication: selectedId! }, { replace: true })
+  }, [unpinned, filter, selectedId, setSearchParams])
+
+  const filterOptions: { value: Filter; label: string; count: number }[] = [
+    { value: 'all', label: 'All family', count: medications.length },
+    ...members.map((m) => ({ value: m.id, label: m.firstName, count: medicationsFor(m.id).length })),
+  ]
 
   return (
     <div className="flex flex-col gap-7 px-5 py-8 md:p-10">
@@ -122,7 +141,8 @@ export default function MedicationInventoryPage() {
             The details, all together.
           </h1>
           <p className="text-label leading-[1.6] font-semibold text-ink-subtle">
-            {activeCount} active medications · {family.memberIds.length} family members · One shared place
+            {data && `${activeCount} active ${activeCount === 1 ? 'medication' : 'medications'} · `}
+            {family.memberIds.length} family {family.memberIds.length === 1 ? 'member' : 'members'} · One shared place
           </p>
         </div>
         {/* Pre-selects the filtered person on the form */}
@@ -135,61 +155,102 @@ export default function MedicationInventoryPage() {
         </ButtonLink>
       </div>
 
-      <FilterPills
-        label="Show medications for"
-        variant="outline"
-        options={filterOptions}
-        value={filter}
-        onChange={changeFilter}
-      />
+      {!data ? (
+        isPending ? (
+          <LoadingState label="Loading medications…" />
+        ) : (
+          <ErrorState message="We couldn't load the medications. Check your connection." onRetry={() => void refetch()} />
+        )
+      ) : (
+        <>
+          <FilterPills
+            label="Show medications for"
+            variant="outline"
+            options={filterOptions}
+            value={filter}
+            onChange={changeFilter}
+          />
 
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <div className="flex flex-col gap-5 xl:w-77.5 xl:shrink-0">
-          {shownMembers.map((member) => (
-            <PersonMedications key={member.id} member={member} selectedId={selectedId} onSelect={setSelectedId} />
-          ))}
-          <Card tone="cornflower" size="sm" className="items-start gap-3 text-cornflower-700">
-            <Icon src={notebookPenIcon} />
-            <h2 className="text-label font-bold">Keep the whole picture.</h2>
-            <p className="text-caption leading-[1.7] font-semibold">
-              Record changes after confirming with your care team. Your saved information is not a treatment
-              recommendation.
-            </p>
-          </Card>
-        </div>
+          <p role="status" className="text-label font-bold text-primary empty:hidden">
+            {remove.isSuccess && 'The medication was deleted.'}
+          </p>
+          {remove.isError && (
+            <ErrorState message="We couldn't delete that medication. Check your connection and try again." />
+          )}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <MedicationDetails medication={selected} member={selectedMember} />
-          <div className="grid gap-5 md:grid-cols-2">
-            <ConcernsCard
-              member={selectedMember}
-              medication={selected}
-              notes={notes.filter((n) => n.memberId === selectedMember.id)}
-              onSave={(note) => setNotes((list) => [...list, note])}
-            />
-            <CareTeamCard member={selectedMember} />
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+            <div className="flex flex-col gap-5 xl:w-77.5 xl:shrink-0">
+              {shownMembers.map((member) => (
+                <PersonMedications
+                  key={member.id}
+                  data={data}
+                  member={member}
+                  selectedId={selected?.id}
+                  onSelect={(id) => show(filter, id)}
+                />
+              ))}
+              <Card tone="cornflower" size="sm" className="items-start gap-3 text-cornflower-700">
+                <Icon src={notebookPenIcon} />
+                <h2 className="text-label font-bold">Keep the whole picture.</h2>
+                <p className="text-caption leading-[1.7] font-semibold">
+                  Record changes after confirming with your care team. Your saved information is not a treatment
+                  recommendation.
+                </p>
+              </Card>
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-5">
+              {selected && person ? (
+                <MedicationDetails
+                  key={selected.id}
+                  data={data}
+                  medication={selected}
+                  member={person}
+                  deleting={remove.isPending}
+                  onDelete={() => remove.mutate(selected.id)}
+                />
+              ) : (
+                <EmptyState>
+                  No medications recorded{person && ` for ${person.firstName}`} yet. Use "Add medication" to record one.
+                </EmptyState>
+              )}
+              {person && (
+                <div className="grid gap-5 md:grid-cols-2">
+                  <ConcernsCard
+                    // A half-written concern must not carry over to another person or medication
+                    key={`${person.id}-${selected?.id}`}
+                    member={person}
+                    medication={selected}
+                    medications={medications}
+                    notes={data.healthNotes.filter((n) => n.memberId === person.id)}
+                  />
+                  <CareTeamCard member={person} contacts={data.careContacts} />
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
 
       <p className="text-micro leading-normal font-semibold text-ink-faint">
-        Illustrative sample information only. CareCapsule does not provide medical advice. Contact your care team with
-        medication questions.
+        CareCapsule does not provide medical advice. Contact your care team with medication questions.
       </p>
     </div>
   )
 }
 
 function PersonMedications({
+  data,
   member,
   selectedId,
   onSelect,
 }: {
+  data: MedicationData
   member: Member
-  selectedId: string
+  selectedId?: string
   onSelect: (id: string) => void
 }) {
-  const list = medicationsFor(member.id)
+  const list = data.medications.filter((m) => m.memberId === member.id)
   const active = list.filter(isActiveMedication).length
 
   return (
@@ -223,10 +284,10 @@ function PersonMedications({
                   <Icon src={chevronRightIcon} />
                 </span>
                 <span className="text-eyebrow font-semibold text-ink-subtle">
-                  {medication.strength} · {medication.form}
+                  {[medication.strength, medication.form].filter(Boolean).join(' · ')}
                 </span>
                 <span className="text-caption font-semibold text-primary">
-                  {medication.asNeeded ? 'As needed' : `${scheduleTimes(medication)} · Daily`}
+                  {scheduleLabel(data, medication)}
                 </span>
               </button>
             </li>
@@ -237,25 +298,53 @@ function PersonMedications({
   )
 }
 
-function MedicationDetails({ medication, member }: { medication: Medication; member: Member }) {
+function MedicationDetails({
+  data,
+  medication,
+  member,
+  deleting,
+  onDelete,
+}: {
+  data: MedicationData
+  medication: Medication
+  member: Member
+  deleting: boolean
+  onDelete: () => void
+}) {
+  const { members, currentMember } = useCurrentFamily()
+  const now = useNow()
   const chip = statusChip(medication)
-  const reviewer = memberById(medication.lastReviewed.byMemberId)
-  const reviewerName = reviewer.id === currentMemberId ? reviewer.firstName : fullName(reviewer)
+  const reviewer = members.find((m) => m.id === medication.lastReviewed?.byMemberId)
+  const reviewerName = reviewer && (reviewer.id === currentMember.id ? reviewer.firstName : fullName(reviewer))
+  const doses = dosesOn(data, now, now).filter((d) => d.medicationId === medication.id)
+  const take = useMarkDoseTaken()
+  const [confirming, setConfirming] = useState(false)
+  const { lastReviewed } = medication
 
   const properties = [
-    {
-      label: 'RECORDED SCHEDULE',
-      value: medication.asNeeded ? 'As needed' : `Daily · ${scheduleTimes(medication)}`,
-    },
-    { label: 'RECORDED LABEL', value: medication.label },
-    { label: "TODAY'S STATUS", value: todaysStatus(medication) },
+    { label: 'RECORDED SCHEDULE', value: scheduleLabel(data, medication) },
+    { label: 'RECORDED LABEL', value: medication.label || 'Not recorded' },
+    { label: "TODAY'S STATUS", value: todaysStatus(medication, doses) },
     { label: 'START DATE', value: formatDate(medication.startDate) },
     {
       label: 'DURATION',
       value: medication.endDate ? `Until ${formatDate(medication.endDate)}` : 'Ongoing · No end date',
     },
-    { label: 'EXPIRATION DATE', value: formatDate(medication.expirationDate) },
-  ]
+    {
+      label: 'EXPIRATION DATE',
+      value: medication.expirationDate ? formatDate(medication.expirationDate) : 'Not recorded',
+    },
+    {
+      label: 'LAST REVIEWED',
+      value: lastReviewed
+        ? `${formatDate(lastReviewed.on)}${reviewerName ? ` by ${reviewerName}` : ''}`
+        : 'Not recorded',
+    },
+    { label: 'DOSE', value: medication.dose },
+    { label: 'ROUTE', value: medication.route },
+    { label: 'FREQUENCY', value: medication.frequency },
+    { label: 'NOTES', value: medication.notes },
+  ].filter((property) => property.value)
 
   return (
     <Card tone="soft" size="panel" className="gap-5" aria-live="polite">
@@ -266,17 +355,18 @@ function MedicationDetails({ medication, member }: { medication: Medication; mem
         <div className="flex min-w-40 flex-1 flex-col gap-1.25">
           <h2 className="text-title-lg font-extrabold text-ink">{medication.name}</h2>
           <p className="text-caption font-semibold text-ink-subtle">
-            {medication.strength} {medication.form.toLowerCase()} · {fullName(member)}
+            {[`${medication.strength} ${medication.form.toLowerCase()}`.trim(), fullName(member)]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Chip variant="tag" tone={chip.tone}>
             {chip.label}
           </Chip>
-          {/* Editing needs a form and a backend; this does nothing yet. */}
-          <Button size="md" icon={<Icon src={pencilIcon} />}>
+          <ButtonLink href={`/medications/${medication.id}/edit`} size="md" icon={<Icon src={pencilIcon} />}>
             Edit details
-          </Button>
+          </ButtonLink>
         </div>
       </div>
 
@@ -289,53 +379,174 @@ function MedicationDetails({ medication, member }: { medication: Medication; mem
         ))}
       </dl>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-brand-sm bg-mint-50 p-4 text-caption text-primary">
-        <p className="font-semibold">
-          Recorded supply: {medication.supply.remaining} {medication.supply.unit} remaining
-        </p>
-        {/* No supply editor yet. */}
-        <button
-          type="button"
-          className="rounded-sm font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          Update supply ↗
-        </button>
-      </div>
+      {doses.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-tiny font-extrabold text-ink-subtle">TODAY'S DOSES</h3>
+          <ul className="flex flex-col gap-3">
+            {doses.map((dose) => (
+              <li key={dose.id} className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-label font-semibold text-ink">
+                  {formatTime(dose.dueAt)} ·{' '}
+                  {dose.status === 'taken'
+                    ? `Taken at ${formatTime(dose.takenAt!)}`
+                    : dose.status === 'upcoming'
+                      ? 'Upcoming'
+                      : 'Not logged'}
+                </p>
+                {dose.status !== 'taken' && (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    disabled={take.isPending}
+                    aria-label={`Mark the ${formatTime(dose.dueAt)} dose as taken`}
+                    onClick={() => take.mutate({ medicationId: medication.id, dueAt: dose.dueAt })}
+                  >
+                    Mark as taken
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {take.isError && <ErrorState message={saveFailed} />}
+        </div>
+      )}
+
+      <SupplyRow medication={medication} />
 
       <p className="text-micro leading-normal font-semibold text-ink-faint">
-        Sample record · Details last reviewed{' '}
-        {formatDate(medication.lastReviewed.on, { month: 'long', day: 'numeric' })} by {reviewerName}. Confirm the label
-        and plan with your pharmacist.
+        Confirm the label and plan with your pharmacist.
       </p>
+
+      {currentMember.role === 'coordinator' &&
+        (confirming ? (
+          <div className="flex flex-col gap-3 border-t border-mint-200 pt-4">
+            <p className="text-caption leading-normal font-semibold text-ink">
+              Delete {medication.name} for {member.firstName}? Its schedule and dose history are permanently deleted.
+              Saved concerns are kept. This can't be undone.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={deleting} onClick={onDelete}>
+                {deleting ? 'Deleting…' : 'Yes, delete'}
+              </Button>
+              <Button variant="quiet" size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
+                Keep
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="quiet" size="sm" className="self-start" onClick={() => setConfirming(true)}>
+            Delete medication
+          </Button>
+        ))}
     </Card>
+  )
+}
+
+/** The recorded amount left, with a small form to change it. */
+function SupplyRow({ medication }: { medication: Medication }) {
+  const { supply } = medication
+  const save = useUpdateSupply()
+  const [editing, setEditing] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const amount = String(data.get('remaining')).trim()
+    const remaining = Number(amount)
+    if (!amount || !Number.isFinite(remaining) || remaining < 0) {
+      setError('Enter the amount left, 0 or more.')
+      return
+    }
+    setError('')
+    save.mutate(
+      { id: medication.id, remaining, unit: String(data.get('unit')).trim() },
+      { onSuccess: () => setEditing(false) },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4 rounded-brand-sm bg-mint-50 p-4 text-caption text-primary">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-semibold">
+          Recorded supply: {supply ? `${supply.remaining} ${supply.unit} remaining` : 'Not recorded'}
+        </p>
+        {!editing && (
+          <button
+            type="button"
+            className={linkClasses}
+            onClick={() => {
+              setError('')
+              save.reset()
+              setEditing(true)
+            }}
+          >
+            Update supply ↗
+          </button>
+        )}
+      </div>
+      {editing && (
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label="Amount remaining"
+              name="remaining"
+              type="number"
+              min="0"
+              step="any"
+              inputMode="decimal"
+              defaultValue={supply?.remaining}
+              error={error}
+              autoFocus
+              onChange={() => setError('')}
+            />
+            <TextField
+              label="Unit (optional)"
+              name="unit"
+              defaultValue={supply?.unit}
+              autoComplete="off"
+              placeholder="e.g., tablets"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={save.isPending}>
+              {save.isPending ? 'Saving…' : 'Save supply'}
+            </Button>
+            <Button variant="quiet" size="sm" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </div>
+          {save.isError && <ErrorState message={saveFailed} />}
+        </form>
+      )}
+    </div>
   )
 }
 
 function ConcernsCard({
   member,
   medication,
+  medications,
   notes,
-  onSave,
 }: {
   member: Member
-  medication: Medication
+  /** The selected medication, which a new note is filed under */
+  medication?: Medication
+  medications: Medication[]
   notes: HealthNote[]
-  onSave: (note: HealthNote) => void
 }) {
+  const { currentMember } = useCurrentFamily()
   const [text, setText] = useState('')
-  const isSelf = member.id === currentMemberId
+  const save = useAddHealthNote()
+  const isSelf = member.id === currentMember.id
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!text.trim()) return
-    onSave({
-      id: `note-${Date.now()}`,
-      memberId: member.id,
-      medicationId: medication.id,
-      createdAt: new Date().toISOString(),
-      text: text.trim(),
-    })
-    setText('')
+    if (!text.trim() || save.isPending) return
+    save.mutate(
+      { memberId: member.id, medicationId: medication?.id, text: text.trim() },
+      { onSuccess: () => setText('') },
+    )
   }
 
   return (
@@ -356,8 +567,8 @@ function ConcernsCard({
           {notes.map((note) => (
             <li key={note.id} className="flex flex-col gap-1 rounded-brand-sm bg-mint-50 p-3">
               <p className="text-micro font-bold text-ink-subtle">
-                {formatTime(note.createdAt)}
-                {note.medicationId && ` · ${medicationById(note.medicationId).name}`}
+                {formatDateTime(note.createdAt)}
+                {note.medicationId && ` · ${medications.find((m) => m.id === note.medicationId)?.name}`}
               </p>
               <p className="text-caption leading-normal font-semibold text-ink">{note.text}</p>
             </li>
@@ -378,9 +589,10 @@ function ConcernsCard({
           placeholder="Describe the concern and when it started…"
           className="min-h-18.5 w-full resize-y rounded-brand-sm border border-mint-200 p-3.5 text-label leading-normal font-semibold text-ink placeholder:text-ink-faint focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary/30"
         />
-        <Button type="submit" size="md" className="w-full">
-          Save issue to discuss
+        <Button type="submit" size="md" disabled={save.isPending} className="w-full">
+          {save.isPending ? 'Saving…' : 'Save issue to discuss'}
         </Button>
+        {save.isError && <ErrorState message={saveFailed} />}
       </form>
       <p className="text-micro leading-normal font-semibold text-ink-faint">
         Saving an issue does not notify a clinician.
@@ -389,8 +601,8 @@ function ConcernsCard({
   )
 }
 
-function CareTeamCard({ member }: { member: Member }) {
-  const contact = careContacts.find((c) => c.memberIds.includes(member.id))
+function CareTeamCard({ member, contacts }: { member: Member; contacts: CareContact[] }) {
+  const theirs = contacts.filter((c) => c.memberIds.includes(member.id))
 
   return (
     <Card tone="tint" size="panel" className="gap-5">
@@ -398,30 +610,34 @@ function CareTeamCard({ member }: { member: Member }) {
         <Icon src={stethoscopeIcon} />
         <h2 className="text-body-lg leading-normal font-bold text-ink">Questions? Ask your care team.</h2>
       </div>
-      {contact ? (
-        <>
-          <div className="flex flex-col gap-1.75">
-            <p className="text-label font-bold text-ink">{contact.name}</p>
-            <p className="text-caption leading-[1.6] font-semibold text-ink-soft">
-              {contact.role} · Sample contact
-              <br />
-              {contact.phone}
-            </p>
-          </div>
-          <ButtonLink
-            href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
-            size="md"
-            icon={<Icon src={phoneIcon} />}
-            className="w-full"
-          >
-            Contact care team
-          </ButtonLink>
-        </>
-      ) : (
+      {theirs.length === 0 && (
         <p className="text-caption font-semibold text-ink-soft">
           No care team contact saved for {member.firstName} yet.
         </p>
       )}
+      {theirs.map((contact) => (
+        <div key={contact.id} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.75">
+            <p className="text-label font-bold text-ink">{contact.name}</p>
+            <p className="text-caption leading-[1.6] font-semibold text-ink-soft">
+              {contact.role || 'Role not recorded'}
+              <br />
+              {contact.phone || 'Phone not recorded'}
+            </p>
+          </div>
+          {contact.phone && (
+            <ButtonLink
+              href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+              size="md"
+              icon={<Icon src={phoneIcon} />}
+              className="w-full"
+              aria-label={`Call ${contact.name}`}
+            >
+              Contact care team
+            </ButtonLink>
+          )}
+        </div>
+      ))}
       <p className="text-micro leading-[1.6] font-semibold text-ink-soft">
         For urgent or severe symptoms, contact local emergency services. Don't wait for an app response.
       </p>
