@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
+import calendarCheckIcon from '../assets/icons/calendar-check.svg'
+import calendarDaysIcon from '../assets/icons/calendar-days-teal.svg'
 import chevronRightIcon from '../assets/icons/chevron-right-sm.svg'
 import messageSquarePlusIcon from '../assets/icons/message-square-plus.svg'
 import notebookPenIcon from '../assets/icons/notebook-pen-cornflower.svg'
@@ -17,6 +19,7 @@ import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
 import TextField from '../components/ui/TextField'
+import { doseEvents, googleCalendarUrl, icsDataUrl, icsFileName } from '../lib/calendarExport'
 import { dateKey } from '../lib/dates'
 import type { CareContact, HealthNote, Medication, Member, ScheduledDose } from '../types/models'
 import { useCurrentFamily } from '../hooks/useCurrentFamily'
@@ -411,6 +414,8 @@ function MedicationDetails({
         </div>
       )}
 
+      <CalendarExport data={data} medication={medication} member={member} />
+
       <SupplyRow medication={medication} />
 
       <p className="text-micro leading-normal font-semibold text-ink-faint">
@@ -439,6 +444,63 @@ function MedicationDetails({
           </Button>
         ))}
     </Card>
+  )
+}
+
+/** Buttons that put each daily dose time on Google Calendar, or download them for Apple or Outlook. */
+function CalendarExport({ data, medication, member }: { data: MedicationData; medication: Medication; member: Member }) {
+  const events = doseEvents(medication, member, data.schedules)
+
+  // Nothing to repeat: taken as needed, no set times, or already ended
+  if (events.length === 0) return null
+
+  const timeLabel = (time: string) => formatTime(`2000-01-01T${time}:00`)
+
+  return (
+    <section aria-labelledby="calendar-export-heading" className="flex flex-col gap-4 border-t border-mint-200 pt-5">
+      <div className="flex flex-col gap-1.5">
+        <h3 id="calendar-export-heading" className="text-tiny font-extrabold text-ink-subtle">
+          ADD TO YOUR CALENDAR
+        </h3>
+        <p className="text-label leading-[1.6] font-semibold text-ink">
+          Get a daily reminder on your own calendar
+          {medication.endDate ? ` until ${formatDate(medication.endDate)}` : ''}. The label directions are included.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3">
+        {events.map((event) => (
+          <ButtonLink
+            key={event.uid}
+            href={googleCalendarUrl(event)}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="outline"
+            size="xl"
+            icon={<Icon src={calendarCheckIcon} />}
+            className="h-auto min-h-14 w-full py-3 text-center whitespace-normal sm:w-auto sm:self-start"
+          >
+            {events.length > 1 ? `Add ${timeLabel(event.time)} dose to Google Calendar` : 'Add to Google Calendar'}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </ButtonLink>
+        ))}
+        <ButtonLink
+          href={icsDataUrl(events)}
+          download={icsFileName(medication)}
+          variant="outline"
+          size="xl"
+          icon={<Icon src={calendarDaysIcon} />}
+          className="h-auto min-h-14 w-full py-3 text-center whitespace-normal sm:w-auto sm:self-start"
+        >
+          Download for Apple or Outlook calendar
+        </ButtonLink>
+      </div>
+      <p className="text-caption leading-[1.6] font-semibold text-ink-subtle">
+        Google Calendar opens in a new tab. Check the details, then select Save.
+        {events.length > 1 && ' Add each dose time separately.'} The download
+        {events.length > 1 ? ' has every dose time in one file' : ' is the same reminder'}: open it to add it to
+        your calendar.
+      </p>
+    </section>
   )
 }
 
