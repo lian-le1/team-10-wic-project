@@ -21,6 +21,11 @@
   --color-mint-divider: #d7ece7; /* hairline dividers */
   --color-primary: #3dbda0; /* buttons, links, most headings */
   --color-primary-soft: #5bc8b0; /* gradient end */
+  --color-primary-strong: #1f7a66; /* teal that passes AA with white text (5.2:1) and on the canvas */
+
+  /* Colors: fridge notes on the welcome timeline (always with ink or navy text) */
+  --color-note-yellow: #fdf1a8;
+  --color-note-pink: #fcd9df;
 
   /* Colors: text */
   --color-ink: #1a3d35; /* strongest headings */

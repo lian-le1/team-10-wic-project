@@ -2,11 +2,16 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link } from 'react-router'
 import { cn } from '../../lib/cn'
 
-type Variant = 'primary' | 'cobalt' | 'cornflower' | 'outline' | 'quiet' | 'inverse'
-type Size = 'sm' | 'md' | 'lg' | 'xl'
+type Variant = 'primary' | 'strong' | 'cobalt' | 'cornflower' | 'outline' | 'soft-outline' | 'quiet' | 'inverse'
+type Size = 'sm' | 'md' | 'lg' | 'xl' | 'hero'
 
 const variantClasses: Record<Variant, string> = {
   primary: 'bg-primary font-bold text-white hover:brightness-95 focus-visible:outline-primary',
+  /** Darker teal whose white label passes AA contrast */
+  strong: 'bg-primary-strong font-bold text-white hover:brightness-110 focus-visible:outline-primary-strong',
+  /** White pill with ink text, next to a "strong" button */
+  'soft-outline':
+    'border-2 border-mint-200 bg-white font-bold text-ink hover:bg-mint-50 focus-visible:outline-primary-strong',
   cobalt: 'bg-cobalt font-bold text-white hover:brightness-95 focus-visible:outline-cobalt',
   cornflower: 'bg-cornflower-500 font-bold text-white hover:brightness-95 focus-visible:outline-cornflower-500',
   outline:
@@ -22,6 +27,8 @@ const sizeClasses: Record<Size, string> = {
   md: 'h-11.5 px-5 text-label',
   lg: 'h-13 px-5.5 text-body',
   xl: 'h-13.5 px-6 text-body',
+  /** Large 56px target with 18px text, for the welcome hero */
+  hero: 'h-14 px-7 text-body-xl',
 }
 
 type StyleProps = {

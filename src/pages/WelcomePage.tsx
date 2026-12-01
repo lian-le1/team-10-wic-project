@@ -9,9 +9,7 @@ import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart.svg'
 import pillIcon from '../assets/icons/pill.svg'
 import quoteIcon from '../assets/icons/quote.svg'
-import shieldCheckIcon from '../assets/icons/shield-check.svg'
 import usersIcon from '../assets/icons/users.svg'
-import familyPhoto from '../assets/images/family-photography.png'
 import { Accordion, AccordionItem } from '../components/ui/Accordion'
 import Avatar from '../components/ui/Avatar'
 import { ButtonLink } from '../components/ui/Button'
@@ -21,6 +19,8 @@ import Container from '../components/ui/Container'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
 import SectionHeading from '../components/ui/SectionHeading'
+import { useNow } from '../hooks/useNow'
+import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
 
 const principles = [
@@ -98,68 +98,350 @@ export default function WelcomePage() {
   )
 }
 
+/** "Lian's", "James'" — or "your" when nobody is signed in */
+function fridgeOwner(fullName: unknown) {
+  const firstName = typeof fullName === 'string' ? fullName.trim().split(/\s+/)[0] : ''
+  if (!firstName) return 'your'
+  return firstName.endsWith('s') ? `${firstName}'` : `${firstName}'s`
+}
+
 function Hero() {
+  const { user } = useAuth()
+  const now = useNow()
+  const owner = fridgeOwner(user?.user_metadata.full_name)
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'long' })
+
   return (
     <section aria-labelledby="hero-title">
-      <Container className="flex flex-col gap-12 pt-8 pb-16 lg:flex-row lg:items-center lg:gap-16 lg:px-gutter lg:pt-18 lg:pb-25">
-        <div className="flex flex-col items-start gap-6 lg:flex-[578_1_0%] lg:gap-7.5">
-          <Chip variant="status">✨ A little less worry. A lot more together.</Chip>
-          <h1 id="hero-title" className="text-headline-sm leading-[1.07] font-extrabold text-ink sm:text-display">
-            Care that brings <br className="hidden sm:inline" />
-            you closer.
+      <Container className="flex flex-col items-center gap-12 pt-8 pb-16 lg:px-gutter lg:pt-12 lg:pb-20">
+        <div className="flex max-w-250 flex-col items-center gap-6 text-center">
+          <p className="text-base font-extrabold tracking-widest text-primary-strong uppercase">
+            <time dateTime={now.toISOString()}>
+              {weekday}, {formatClock(now)}
+            </time>{' '}
+            on {owner} fridge
+          </p>
+          <h1
+            id="hero-title"
+            className="text-headline-sm leading-[1.07] font-extrabold tracking-tight text-ink sm:text-display"
+          >
+            Everyone's day, at a glance. <span className="block text-primary-strong">No calling around.</span>
           </h1>
-          <p className="text-title font-semibold text-cobalt sm:text-lead">
-            Take care of your loved ones from your fingertips
+          <p className="max-w-215 text-body-xl leading-[1.6] font-semibold text-ink-muted sm:text-lead">
+            Track medications, doses and check-ins for the people you care for. Like notes on the fridge, but the whole
+            family can see them from anywhere.
           </p>
-          <p className="max-w-125 text-body-lg leading-[1.75] text-cobalt">
-            Make room for more peace of mind. Keep medication routines, family check-ins, and little moments of care in
-            one shared place.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/join" icon={<Icon src={arrowRightIcon} />}>
+          <div className="flex flex-wrap justify-center gap-4">
+            <ButtonLink href="/join" variant="strong" size="hero">
               Create your family space
             </ButtonLink>
-            <ButtonLink href="#how-it-works" variant="outline">
+            <ButtonLink href="#how-it-works" variant="soft-outline" size="hero">
               See how it works
             </ButtonLink>
           </div>
-          <p className="flex items-center gap-2 text-caption font-semibold text-cobalt">
-            <Icon src={shieldCheckIcon} />
-            Private by invitation. Made for every generation.
-          </p>
         </div>
 
-        <div className="relative aspect-638/544 w-full rounded-media bg-mint-200 lg:flex-[638_1_0%]">
-          <img
-            src={familyPhoto}
-            alt="Three generations of a family chatting and smiling together on a sofa"
-            className="size-full rounded-media object-cover"
-          />
-          <CheckInCard />
-        </div>
+        <FridgeTimeline now={now} />
       </Container>
     </section>
   )
 }
 
-function CheckInCard() {
+// The fridge timeline in the hero: a sample family day from 8 AM to 8 PM
+const DAY_START = 8 * 60
+const DAY_END = 20 * 60
+
+type NoteTone = 'yellow' | 'pink' | 'blue' | 'mint' | 'next'
+type FridgeNote = {
+  minutes: number
+  /** "8:05 AM · Dad", or "Up next · 6 PM" for the dashed note */
+  meta: string
+  initials: string
+  avatar: 'teal' | 'dusk' | 'cobalt' | 'bronze'
+  text: string
+  tone: NoteTone
+  side: 'top' | 'bottom'
+}
+
+const fridgeNotes: FridgeNote[] = [
+  {
+    minutes: 8 * 60 + 5,
+    meta: '8:05 AM · Dad',
+    initials: 'DM',
+    avatar: 'teal',
+    text: 'Morning pills taken. Feeling good!',
+    tone: 'yellow',
+    side: 'top',
+  },
+  {
+    minutes: 9 * 60 + 10,
+    meta: '9:10 AM · Mum',
+    initials: 'OM',
+    avatar: 'dusk',
+    text: 'All good. See you at dinner!',
+    tone: 'pink',
+    side: 'bottom',
+  },
+  {
+    minutes: 12 * 60,
+    meta: '12:00 PM · Mum',
+    initials: 'OM',
+    avatar: 'dusk',
+    text: 'Iron taken with lunch',
+    tone: 'pink',
+    side: 'top',
+  },
+  {
+    minutes: 13 * 60 + 25,
+    meta: '1:25 PM · Leo',
+    initials: 'LM',
+    avatar: 'cobalt',
+    text: "Grabbing Dad's refill on my way home",
+    tone: 'blue',
+    side: 'bottom',
+  },
+  {
+    minutes: 14 * 60 + 35,
+    meta: '2:35 PM · Dad',
+    initials: 'DM',
+    avatar: 'teal',
+    text: 'Nap done, feeling rested',
+    tone: 'yellow',
+    side: 'top',
+  },
+  {
+    minutes: 15 * 60 + 40,
+    meta: '3:40 PM · Emma',
+    initials: 'EM',
+    avatar: 'bronze',
+    text: 'Called Dr. Shah about the new dose',
+    tone: 'mint',
+    side: 'bottom',
+  },
+  {
+    minutes: 18 * 60,
+    meta: 'Up next · 6 PM',
+    initials: 'DM',
+    avatar: 'teal',
+    text: "Dad's Metformin",
+    tone: 'next',
+    side: 'top',
+  },
+]
+
+const fridgeDoses = [
+  { minutes: 8 * 60, label: '8:00 AM', taken: true },
+  { minutes: 9 * 60, label: '9:00 AM', taken: true },
+  { minutes: 12 * 60, label: '12:00 PM', taken: true },
+  { minutes: 18 * 60, label: '6:00 PM', taken: false },
+  { minutes: 20 * 60, label: '8:00 PM', taken: false },
+]
+
+const hourLabels = [
+  { minutes: 8 * 60, label: '8 AM' },
+  { minutes: 11 * 60, label: '11 AM' },
+  { minutes: 14 * 60, label: '2 PM' },
+  { minutes: 17 * 60, label: '5 PM' },
+  { minutes: 20 * 60, label: '8 PM' },
+]
+
+const noteToneClasses: Record<NoteTone, string> = {
+  yellow: 'bg-note-yellow text-ink',
+  pink: 'bg-note-pink text-ink',
+  blue: 'bg-blue-100 text-navy',
+  mint: 'bg-mint-100 text-ink',
+  next: 'border-2 border-dashed border-primary-strong bg-white text-ink',
+}
+
+const formatClock = (date: Date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+
+/** Where a time of day sits along the strip, as a percentage */
+const stripPercent = (minutes: number) =>
+  ((Math.min(Math.max(minutes, DAY_START), DAY_END) - DAY_START) / (DAY_END - DAY_START)) * 100
+
+function FridgeTimeline({ now }: { now: Date }) {
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+  const nowLabel = formatClock(now)
+
   return (
-    <Card
-      tone="cobalt"
-      size="sm"
-      shadow="float"
-      className="absolute bottom-4 left-4 w-[min(300px,calc(100%-2rem))] gap-3 lg:top-[67.3%] lg:bottom-auto lg:-left-7.5 lg:w-75"
-    >
-      <div className="flex items-center gap-2.5">
-        <Avatar initials="DM" />
-        <div className="flex flex-col gap-0.75">
-          <p className="text-label font-bold text-ink">Dad checked in</p>
-          <p className="text-micro font-semibold text-cobalt">Today, 8:05 AM</p>
+    <div aria-labelledby="fridge-title" role="group" className="flex w-full flex-col gap-6">
+      <h2 id="fridge-title" className="sr-only">
+        A sample family day on the fridge, from 8 AM to 8 PM
+      </h2>
+      <FridgeStrip nowMinutes={nowMinutes} nowLabel={nowLabel} />
+      <FridgeList nowMinutes={nowMinutes} nowLabel={nowLabel} />
+      <p className="text-center text-base font-semibold text-ink-muted xl:text-left">
+        A sample day with illustrative information.
+      </p>
+    </div>
+  )
+}
+
+/** Wide screens: notes stuck above and below a horizontal strip at their times. */
+function FridgeStrip({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: string }) {
+  return (
+    <div className="hidden xl:block">
+      <div className="relative">
+        <div className="h-60" />
+        <div className="relative h-3.5 rounded-full bg-mint-200">
+          {/* One list in time order; each note is stuck above or below the strip */}
+          <ol>
+            {fridgeNotes.map((note) => (
+              <li
+                key={note.minutes}
+                style={{ left: `${stripPercent(note.minutes)}%` }}
+                className={cn(
+                  'absolute z-10 flex -translate-x-6.25 flex-col items-start',
+                  note.side === 'top' ? 'bottom-full' : 'top-full flex-col-reverse',
+                )}
+              >
+                <NoteCard note={note} className="w-52" />
+                <span aria-hidden="true" className="ml-6 h-12 w-0.5 bg-mint-300" />
+              </li>
+            ))}
+          </ol>
+          <ul aria-label="Doses">
+            {fridgeDoses.map((dose) => (
+              <li
+                key={dose.minutes}
+                style={{ left: `${stripPercent(dose.minutes)}%` }}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+              >
+                <DoseMarker taken={dose.taken} />
+                <span className="sr-only">
+                  {dose.label} dose, {dose.taken ? 'taken' : 'coming up'}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <NowMarker nowMinutes={nowMinutes} nowLabel={nowLabel} />
         </div>
-        <Icon src={circleCheckIcon} />
+        <div className="relative h-64">
+          <ul aria-hidden="true">
+            {hourLabels.map((hour, index) => (
+              <li
+                key={hour.minutes}
+                style={{ left: `${stripPercent(hour.minutes)}%` }}
+                className={cn(
+                  'absolute top-2 text-base font-bold whitespace-nowrap text-ink-muted',
+                  index === 0 ? '' : index === hourLabels.length - 1 ? '-translate-x-full' : '-translate-x-1/2',
+                )}
+              >
+                {hour.label}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <p className="text-caption font-semibold text-cobalt">"Morning meds taken. Feeling good!"</p>
-    </Card>
+
+      <ul aria-hidden="true" className="flex flex-wrap items-center gap-x-8 gap-y-3 text-base font-bold text-ink">
+        <li className="flex items-center gap-2.5">
+          <DoseMarker taken />
+          Dose taken
+        </li>
+        <li className="flex items-center gap-2.5">
+          <DoseMarker taken={false} />
+          Coming up
+        </li>
+        <li className="flex items-center gap-2.5">
+          <span className="size-5 rounded-full bg-cobalt" />
+          Now
+        </li>
+      </ul>
+    </div>
+  )
+}
+
+function NowMarker({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: string }) {
+  return (
+    <div
+      style={{ left: `${stripPercent(nowMinutes)}%` }}
+      className="absolute top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+    >
+      <span className="absolute bottom-full mb-3 rounded-full bg-cobalt px-3 py-0.5 text-base font-extrabold text-white">
+        Now<span className="sr-only">, {nowLabel}</span>
+      </span>
+      <span aria-hidden="true" className="size-8 rounded-full border-4 border-white bg-cobalt shadow-card" />
+    </div>
+  )
+}
+
+function DoseMarker({ taken }: { taken: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'block h-3.5 w-6 rounded-full border-2 border-primary-strong',
+        taken ? 'bg-primary-strong' : 'bg-white',
+      )}
+    />
+  )
+}
+
+/** Small screens: the same notes as a vertical list, with "Now" placed among them. */
+function FridgeList({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: string }) {
+  const nextIndex = fridgeNotes.findIndex((note) => note.minutes > nowMinutes)
+  const nowIndex = nextIndex === -1 ? fridgeNotes.length : nextIndex
+
+  const items = fridgeNotes.map((note) => (
+    <li key={note.minutes} className="relative">
+      <span
+        aria-hidden="true"
+        className="absolute top-7 -left-8 size-4 -translate-x-1/2 rounded-full border-2 border-primary-strong bg-white"
+      />
+      <NoteCard note={note} inline />
+    </li>
+  ))
+  items.splice(
+    nowIndex,
+    0,
+    <li key="now" className="relative flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="absolute top-1/2 -left-8 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-cobalt"
+      />
+      <span className="rounded-full bg-cobalt px-3 py-1 text-base font-extrabold text-white">Now · {nowLabel}</span>
+      <span aria-hidden="true" className="h-0.5 flex-1 bg-cobalt/30" />
+    </li>,
+  )
+
+  return (
+    <ol className="relative mx-auto flex w-full max-w-xl flex-col gap-5 pl-10 xl:hidden">
+      <span aria-hidden="true" className="absolute top-0 bottom-0 left-2 w-1.5 rounded-full bg-mint-200" />
+      {items}
+    </ol>
+  )
+}
+
+function NoteCard({ note, inline = false, className }: { note: FridgeNote; inline?: boolean; className?: string }) {
+  const tilt = note.side === 'top' ? '-rotate-1' : 'rotate-1'
+  return (
+    <div
+      className={cn(
+        'relative flex flex-col gap-1.5 rounded-brand p-5 shadow-card',
+        inline ? '' : cn('pt-7', tilt),
+        noteToneClasses[note.tone],
+        className,
+      )}
+    >
+      {inline ? (
+        <div className="flex items-center gap-3">
+          <Avatar initials={note.initials} tone={note.avatar} size="sm" />
+          <p className="text-body-xl leading-snug font-bold">{note.meta}</p>
+        </div>
+      ) : (
+        <>
+          <Avatar
+            initials={note.initials}
+            tone={note.avatar}
+            size="sm"
+            className="absolute -top-4 left-1/2 -translate-x-1/2 border-2 border-white"
+          />
+          <p className="text-body-xl leading-snug font-bold">{note.meta}</p>
+        </>
+      )}
+      <p className="text-body-xl leading-snug font-semibold">{note.text}</p>
+    </div>
   )
 }
 

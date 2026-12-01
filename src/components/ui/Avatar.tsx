@@ -1,6 +1,17 @@
 import { cn } from '../../lib/cn'
 
-type Tone = 'mint' | 'mint-strong' | 'self' | 'primary' | 'quiet' | 'mist' | 'blue'
+type Tone =
+  | 'mint'
+  | 'mint-strong'
+  | 'self'
+  | 'primary'
+  | 'quiet'
+  | 'mist'
+  | 'blue'
+  | 'teal'
+  | 'dusk'
+  | 'cobalt'
+  | 'bronze'
 type Size = 'xs' | 'sm' | 'md' | 'person' | 'lg' | 'profile'
 
 const toneClasses: Record<Tone, string> = {
@@ -13,6 +24,11 @@ const toneClasses: Record<Tone, string> = {
   quiet: 'bg-mint-50 text-ink-soft',
   mist: 'bg-mist-100 text-mist-500',
   blue: 'border border-blue-300 bg-blue-100 text-primary',
+  /** Solid person colors on the welcome timeline; all pass AA with white */
+  teal: 'bg-primary-strong text-white',
+  dusk: 'bg-dusk text-white',
+  cobalt: 'bg-cobalt text-white',
+  bronze: 'bg-bronze text-white',
 }
 
 const sizeClasses: Record<Size, string> = {
