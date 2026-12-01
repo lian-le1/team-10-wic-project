@@ -19,7 +19,6 @@ import Container from '../components/ui/Container'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
 import SectionHeading from '../components/ui/SectionHeading'
-import { useNow } from '../hooks/useNow'
 import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
 
@@ -107,32 +106,27 @@ function fridgeOwner(fullName: unknown) {
 
 function Hero() {
   const { user } = useAuth()
-  const now = useNow()
   const owner = fridgeOwner(user?.user_metadata.full_name)
-  const weekday = now.toLocaleDateString('en-US', { weekday: 'long' })
 
   return (
     <section aria-labelledby="hero-title">
       <Container className="flex flex-col items-center gap-12 pt-8 pb-16 lg:px-gutter lg:pt-12 lg:pb-20">
         <div className="flex max-w-250 flex-col items-center gap-6 text-center">
-          <p className="text-base font-extrabold tracking-widest text-primary-strong uppercase">
-            <time dateTime={now.toISOString()}>
-              {weekday}, {formatClock(now)}
-            </time>{' '}
-            on {owner} fridge
+          <p className="text-base font-extrabold tracking-widest text-primary uppercase">
+            {SAMPLE_DAY}, {SAMPLE_NOW_LABEL} on {owner} fridge
           </p>
           <h1
             id="hero-title"
             className="text-headline-sm leading-[1.07] font-extrabold tracking-tight text-ink sm:text-display"
           >
-            Everyone's day, at a glance. <span className="block text-primary-strong">No calling around.</span>
+            Everyone's day, at a glance. <span className="block text-primary">No calling around.</span>
           </h1>
           <p className="max-w-215 text-body-xl leading-[1.6] font-semibold text-ink-muted sm:text-lead">
             Track medications, doses and check-ins for the people you care for. Like notes on the fridge, but the whole
             family can see them from anywhere.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <ButtonLink href="/join" variant="strong" size="hero">
+            <ButtonLink href="/join" size="hero">
               Create your family space
             </ButtonLink>
             <ButtonLink href="#how-it-works" variant="soft-outline" size="hero">
@@ -141,15 +135,18 @@ function Hero() {
           </div>
         </div>
 
-        <FridgeTimeline now={now} />
+        <FridgeTimeline />
       </Container>
     </section>
   )
 }
 
-// The fridge timeline in the hero: a sample family day from 8 AM to 8 PM
+// The fridge timeline in the hero: a fixed sample family day from 8 AM to 8 PM, seen at 4:45 PM
 const DAY_START = 8 * 60
 const DAY_END = 20 * 60
+const SAMPLE_DAY = 'Tuesday'
+const SAMPLE_NOW_MINUTES = 16 * 60 + 45
+const SAMPLE_NOW_LABEL = '4:45 PM'
 
 type NoteTone = 'yellow' | 'pink' | 'blue' | 'mint' | 'next'
 type FridgeNote = {
@@ -157,7 +154,7 @@ type FridgeNote = {
   /** "8:05 AM · Dad", or "Up next · 6 PM" for the dashed note */
   meta: string
   initials: string
-  avatar: 'teal' | 'dusk' | 'cobalt' | 'bronze'
+  avatar: 'primary' | 'dusk' | 'cobalt' | 'bronze'
   text: string
   tone: NoteTone
   side: 'top' | 'bottom'
@@ -168,7 +165,7 @@ const fridgeNotes: FridgeNote[] = [
     minutes: 8 * 60 + 5,
     meta: '8:05 AM · Dad',
     initials: 'DM',
-    avatar: 'teal',
+    avatar: 'primary',
     text: 'Morning pills taken. Feeling good!',
     tone: 'yellow',
     side: 'top',
@@ -204,7 +201,7 @@ const fridgeNotes: FridgeNote[] = [
     minutes: 14 * 60 + 35,
     meta: '2:35 PM · Dad',
     initials: 'DM',
-    avatar: 'teal',
+    avatar: 'primary',
     text: 'Nap done, feeling rested',
     tone: 'yellow',
     side: 'top',
@@ -222,7 +219,7 @@ const fridgeNotes: FridgeNote[] = [
     minutes: 18 * 60,
     meta: 'Up next · 6 PM',
     initials: 'DM',
-    avatar: 'teal',
+    avatar: 'primary',
     text: "Dad's Metformin",
     tone: 'next',
     side: 'top',
@@ -250,26 +247,20 @@ const noteToneClasses: Record<NoteTone, string> = {
   pink: 'bg-note-pink text-ink',
   blue: 'bg-blue-100 text-navy',
   mint: 'bg-mint-100 text-ink',
-  next: 'border-2 border-dashed border-primary-strong bg-white text-ink',
+  next: 'border-2 border-dashed border-primary bg-white text-ink',
 }
 
-const formatClock = (date: Date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-
 /** Where a time of day sits along the strip, as a percentage */
-const stripPercent = (minutes: number) =>
-  ((Math.min(Math.max(minutes, DAY_START), DAY_END) - DAY_START) / (DAY_END - DAY_START)) * 100
+const stripPercent = (minutes: number) => ((minutes - DAY_START) / (DAY_END - DAY_START)) * 100
 
-function FridgeTimeline({ now }: { now: Date }) {
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
-  const nowLabel = formatClock(now)
-
+function FridgeTimeline() {
   return (
     <div aria-labelledby="fridge-title" role="group" className="flex w-full flex-col gap-6">
       <h2 id="fridge-title" className="sr-only">
         A sample family day on the fridge, from 8 AM to 8 PM
       </h2>
-      <FridgeStrip nowMinutes={nowMinutes} nowLabel={nowLabel} />
-      <FridgeList nowMinutes={nowMinutes} nowLabel={nowLabel} />
+      <FridgeStrip />
+      <FridgeList />
       <p className="text-center text-base font-semibold text-ink-muted xl:text-left">
         A sample day with illustrative information.
       </p>
@@ -278,7 +269,7 @@ function FridgeTimeline({ now }: { now: Date }) {
 }
 
 /** Wide screens: notes stuck above and below a horizontal strip at their times. */
-function FridgeStrip({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: string }) {
+function FridgeStrip() {
   return (
     <div className="hidden xl:block">
       <div className="relative">
@@ -314,7 +305,7 @@ function FridgeStrip({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: s
               </li>
             ))}
           </ul>
-          <NowMarker nowMinutes={nowMinutes} nowLabel={nowLabel} />
+          <NowMarker />
         </div>
         <div className="relative h-64">
           <ul aria-hidden="true">
@@ -352,14 +343,14 @@ function FridgeStrip({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: s
   )
 }
 
-function NowMarker({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: string }) {
+function NowMarker() {
   return (
     <div
-      style={{ left: `${stripPercent(nowMinutes)}%` }}
+      style={{ left: `${stripPercent(SAMPLE_NOW_MINUTES)}%` }}
       className="absolute top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
     >
       <span className="absolute bottom-full mb-3 rounded-full bg-cobalt px-3 py-0.5 text-base font-extrabold text-white">
-        Now<span className="sr-only">, {nowLabel}</span>
+        Now<span className="sr-only">, {SAMPLE_NOW_LABEL}</span>
       </span>
       <span aria-hidden="true" className="size-8 rounded-full border-4 border-white bg-cobalt shadow-card" />
     </div>
@@ -371,23 +362,23 @@ function DoseMarker({ taken }: { taken: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        'block h-3.5 w-6 rounded-full border-2 border-primary-strong',
-        taken ? 'bg-primary-strong' : 'bg-white',
+        'block h-3.5 w-6 rounded-full border-2 border-primary',
+        taken ? 'bg-primary' : 'bg-white',
       )}
     />
   )
 }
 
 /** Small screens: the same notes as a vertical list, with "Now" placed among them. */
-function FridgeList({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: string }) {
-  const nextIndex = fridgeNotes.findIndex((note) => note.minutes > nowMinutes)
+function FridgeList() {
+  const nextIndex = fridgeNotes.findIndex((note) => note.minutes > SAMPLE_NOW_MINUTES)
   const nowIndex = nextIndex === -1 ? fridgeNotes.length : nextIndex
 
   const items = fridgeNotes.map((note) => (
     <li key={note.minutes} className="relative">
       <span
         aria-hidden="true"
-        className="absolute top-7 -left-8 size-4 -translate-x-1/2 rounded-full border-2 border-primary-strong bg-white"
+        className="absolute top-7 -left-8 size-4 -translate-x-1/2 rounded-full border-2 border-primary bg-white"
       />
       <NoteCard note={note} inline />
     </li>
@@ -400,7 +391,7 @@ function FridgeList({ nowMinutes, nowLabel }: { nowMinutes: number; nowLabel: st
         aria-hidden="true"
         className="absolute top-1/2 -left-8 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-cobalt"
       />
-      <span className="rounded-full bg-cobalt px-3 py-1 text-base font-extrabold text-white">Now · {nowLabel}</span>
+      <span className="rounded-full bg-cobalt px-3 py-1 text-base font-extrabold text-white">Now · {SAMPLE_NOW_LABEL}</span>
       <span aria-hidden="true" className="h-0.5 flex-1 bg-cobalt/30" />
     </li>,
   )

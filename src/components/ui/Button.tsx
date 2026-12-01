@@ -2,16 +2,14 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link } from 'react-router'
 import { cn } from '../../lib/cn'
 
-type Variant = 'primary' | 'strong' | 'cobalt' | 'cornflower' | 'outline' | 'soft-outline' | 'quiet' | 'inverse'
+type Variant = 'primary' | 'cobalt' | 'cornflower' | 'outline' | 'soft-outline' | 'quiet' | 'inverse'
 type Size = 'sm' | 'md' | 'lg' | 'xl' | 'hero'
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-primary font-bold text-white hover:brightness-95 focus-visible:outline-primary',
-  /** Darker teal whose white label passes AA contrast */
-  strong: 'bg-primary-strong font-bold text-white hover:brightness-110 focus-visible:outline-primary-strong',
-  /** White pill with ink text, next to a "strong" button */
+  primary: 'bg-primary font-bold text-white hover:brightness-110 focus-visible:outline-primary',
+  /** White pill with ink text and a soft mint border */
   'soft-outline':
-    'border-2 border-mint-200 bg-white font-bold text-ink hover:bg-mint-50 focus-visible:outline-primary-strong',
+    'border-2 border-mint-200 bg-white font-bold text-ink hover:bg-mint-50 focus-visible:outline-primary',
   cobalt: 'bg-cobalt font-bold text-white hover:brightness-95 focus-visible:outline-cobalt',
   cornflower: 'bg-cornflower-500 font-bold text-white hover:brightness-95 focus-visible:outline-cornflower-500',
   outline:

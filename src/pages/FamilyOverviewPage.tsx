@@ -29,7 +29,7 @@ import { dosesOn, takenText, type MedicationData, isActiveMedication } from '../
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 const linkClasses =
-  'rounded-sm text-caption font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  'rounded-sm text-caption font-bold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 function greeting(date: Date) {
   const hour = date.getHours()

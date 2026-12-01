@@ -8,24 +8,22 @@ type Tone =
   | 'quiet'
   | 'mist'
   | 'blue'
-  | 'teal'
   | 'dusk'
   | 'cobalt'
   | 'bronze'
 type Size = 'xs' | 'sm' | 'md' | 'person' | 'lg' | 'profile'
 
 const toneClasses: Record<Tone, string> = {
-  mint: 'bg-mint-100 text-primary',
-  'mint-strong': 'bg-mint-200 text-primary',
+  mint: 'bg-mint-100 text-primary-deep',
+  'mint-strong': 'bg-mint-200 text-primary-deep',
   /** The signed-in member, so they stand out in shared lists */
   self: 'bg-mint-200 text-ink',
   primary: 'bg-primary text-white',
   /** Someone not yet active today, or not yet in the family */
   quiet: 'bg-mint-50 text-ink-soft',
   mist: 'bg-mist-100 text-mist-500',
-  blue: 'border border-blue-300 bg-blue-100 text-primary',
+  blue: 'border border-blue-300 bg-blue-100 text-primary-deep',
   /** Solid person colors on the welcome timeline; all pass AA with white */
-  teal: 'bg-primary-strong text-white',
   dusk: 'bg-dusk text-white',
   cobalt: 'bg-cobalt text-white',
   bronze: 'bg-bronze text-white',

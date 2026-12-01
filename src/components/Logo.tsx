@@ -24,7 +24,7 @@ export default function Logo({
       <span
         className={cn(
           'flex shrink-0 items-center justify-center',
-          onMint ? 'bg-primary/25' : 'bg-mint-100',
+          onMint ? 'bg-mint-50' : 'bg-mint-100',
           size === 'md' ? 'size-9 rounded-brand' : 'size-8.5 rounded-brand-sm',
         )}
       >

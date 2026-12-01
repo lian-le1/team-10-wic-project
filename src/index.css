@@ -19,9 +19,11 @@
   --color-mint-300: #b8dccc; /* progress track */
   --color-mint-line: #bfe7e0; /* input and panel borders */
   --color-mint-divider: #d7ece7; /* hairline dividers */
-  --color-primary: #3dbda0; /* buttons, links, most headings */
-  --color-primary-soft: #5bc8b0; /* gradient end */
-  --color-primary-strong: #1f7a66; /* teal that passes AA with white text (5.2:1) and on the canvas */
+  /* primary passes WCAG AA: white on it 5.2:1; on white 5.2:1, canvas 4.9:1, mint-50 4.8:1, mist-50 4.8:1.
+     On mint-100, mint-200 or blue-100 it drops to 3.9–4.3:1, so use primary-deep for text there. */
+  --color-primary: #1f7a68; /* buttons, links, most headings */
+  --color-primary-soft: #22836d; /* gradient end; white on it 4.6:1 */
+  --color-primary-deep: #17604f; /* teal text on mint-100/mint-200/blue-100 (5.6:1 or better) */
 
   /* Colors: fridge notes on the welcome timeline (always with ink or navy text) */
   --color-note-yellow: #fdf1a8;

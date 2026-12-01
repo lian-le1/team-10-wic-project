@@ -117,7 +117,7 @@ export default function FamilyManagementPage() {
                 'whitespace-pre rounded-full transition',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                 selected
-                  ? 'border border-mint-line bg-mint-100 px-3 py-1.5 text-eyebrow font-bold text-primary'
+                  ? 'border border-mint-line bg-mint-100 px-3 py-1.5 text-eyebrow font-bold text-primary-deep'
                   : cn('text-label font-semibold hover:underline', item.count ? 'text-primary' : 'text-ink-subtle'),
               )}
             >

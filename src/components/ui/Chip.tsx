@@ -14,8 +14,8 @@ const variantClasses: Record<Variant, string> = {
 }
 
 const toneClasses: Record<Tone, string> = {
-  mint: 'bg-mint-100 text-primary',
-  'mint-strong': 'bg-mint-200 text-primary',
+  mint: 'bg-mint-100 text-primary-deep',
+  'mint-strong': 'bg-mint-200 text-primary-deep',
   soft: 'bg-mint-50 text-ink-soft',
   quiet: 'border border-mint-200 bg-mint-50 text-ink-soft',
   cornflower: 'border border-cornflower-300 bg-cornflower-50 text-cornflower-700',

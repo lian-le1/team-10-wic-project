@@ -263,7 +263,7 @@ function ViewToggle({ value, onChange }: { value: View; onChange: (value: View) 
               'rounded-full px-2.5 py-1.5 transition',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
               checked
-                ? 'bg-mint-100 text-eyebrow font-bold text-primary'
+                ? 'bg-mint-100 text-eyebrow font-bold text-primary-deep'
                 : 'text-caption text-ink-subtle hover:text-primary',
             )}
           >
