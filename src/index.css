@@ -29,6 +29,13 @@
   --color-note-yellow: #fdf1a8;
   --color-note-pink: #fcd9df;
 
+  /* Colors: warnings such as "Refill soon". warn-800 text is 7.0:1 on warn-50 and 6.1:1 on warn-100;
+     white on warn-800 is 7.6:1. warn-400 is for borders only (3.2:1 on warn-50). */
+  --color-warn-50: #fff4e0;
+  --color-warn-100: #fde3b8;
+  --color-warn-400: #c27a1f;
+  --color-warn-800: #8a3d0a;
+
   /* Colors: text */
   --color-ink: #1a3d35; /* strongest headings */
   --color-ink-muted: #3a7a6a; /* supporting copy */

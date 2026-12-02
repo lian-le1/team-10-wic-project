@@ -10,6 +10,7 @@ import phoneIcon from '../assets/icons/phone-white.svg'
 import pillIcon from '../assets/icons/pill-lg.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
 import stethoscopeIcon from '../assets/icons/stethoscope.svg'
+import RefillStatus, { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button, ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -35,6 +36,7 @@ import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
 import { dosesOn, type MedicationData, isActiveMedication } from '../lib/medications'
+import { daysLeftText, refillEstimate, type RefillEstimate } from '../lib/refill'
 
 /** 'all' or a member id */
 type Filter = string
@@ -292,6 +294,7 @@ function PersonMedications({
                 <span className="text-caption font-semibold text-primary">
                   {scheduleLabel(data, medication)}
                 </span>
+                <RefillStatus estimate={refillEstimate(data, medication)} />
               </button>
             </li>
           )
@@ -416,7 +419,7 @@ function MedicationDetails({
 
       <CalendarExport data={data} medication={medication} member={member} />
 
-      <SupplyRow medication={medication} />
+      <SupplyRow medication={medication} estimate={refillEstimate(data, medication)} />
 
       <p className="text-micro leading-normal font-semibold text-ink-faint">
         Confirm the label and plan with your pharmacist.
@@ -504,9 +507,16 @@ function CalendarExport({ data, medication, member }: { data: MedicationData; me
   )
 }
 
-/** The recorded amount left, with a small form to change it. */
-function SupplyRow({ medication }: { medication: Medication }) {
+/** What the countdown can't estimate, and why. */
+const noEstimateText: Partial<Record<RefillEstimate['kind'], string>> = {
+  'as-needed': 'Taken as needed, so there is no refill countdown.',
+  'no-schedule': 'No daily times are set, so there is no refill countdown.',
+}
+
+/** The recorded amount left and the refill countdown, with a small form to change the amount. */
+function SupplyRow({ medication, estimate }: { medication: Medication; estimate: RefillEstimate }) {
   const { supply } = medication
+  const soon = estimate.kind === 'estimate' && estimate.refillSoon
   const save = useUpdateSupply()
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
@@ -528,15 +538,38 @@ function SupplyRow({ medication }: { medication: Medication }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-brand-sm bg-mint-50 p-4 text-caption text-primary">
+    <div
+      className={cn(
+        'flex flex-col gap-4 rounded-brand-sm p-4 text-label text-ink',
+        soon ? 'border-2 border-warn-400 bg-warn-50' : 'bg-mint-50',
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold">
-          Recorded supply: {supply ? `${supply.remaining} ${supply.unit} remaining` : 'Not recorded'}
-        </p>
+        <div className="flex flex-col gap-2">
+          {estimate.kind === 'estimate' ? (
+            <p className="flex flex-wrap items-center gap-3">
+              <span className={cn('text-title font-extrabold', soon ? 'text-warn-800' : 'text-ink')}>
+                {daysLeftText(estimate.daysLeft)}
+              </span>
+              {soon && <RefillSoonBadge />}
+            </p>
+          ) : (
+            !supply && <p className="text-title font-extrabold text-ink">Supply not recorded</p>
+          )}
+          {supply && (
+            <p className="font-semibold">
+              Recorded supply: {supply.remaining} {supply.unit} remaining
+            </p>
+          )}
+          {soon && (
+            <p className="font-semibold">Ask the pharmacy or care team about a refill before it runs out.</p>
+          )}
+          {noEstimateText[estimate.kind] && <p className="font-semibold">{noEstimateText[estimate.kind]}</p>}
+        </div>
         {!editing && (
           <button
             type="button"
-            className={linkClasses}
+            className={cn(linkClasses, 'text-primary-deep')}
             onClick={() => {
               setError('')
               save.reset()

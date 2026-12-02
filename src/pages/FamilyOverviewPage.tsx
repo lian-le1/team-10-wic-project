@@ -8,6 +8,7 @@ import heartIcon from '../assets/icons/heart.svg'
 import menuIcon from '../assets/icons/menu-cornflower.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart-white.svg'
 import pillIcon from '../assets/icons/pill-sm.svg'
+import { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -25,6 +26,7 @@ import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
 import { dosesOn, takenText, type MedicationData, isActiveMedication } from '../lib/medications'
+import { daysLeftText, refillsDueSoon } from '../lib/refill'
 
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
@@ -151,6 +153,8 @@ export default function FamilyOverviewPage() {
         </Card>
       </section>
 
+      {medications.data && <NeedsAttention data={medications.data} />}
+
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <TodaysSchedule query={medications} data={medications.data} doses={doses} now={now} />
         <div className="flex flex-col gap-5 xl:w-85 xl:shrink-0">
@@ -247,6 +251,57 @@ function MetricValue({ value, caption, className }: { value: string; caption: st
       <span className="text-metric font-extrabold">{value}</span>
       <span className={cn('text-caption font-semibold', !className && 'text-ink-soft')}>{caption}</span>
     </p>
+  )
+}
+
+/** Medications running low. Shown only when there's something to act on. */
+function NeedsAttention({ data }: { data: MedicationData }) {
+  const { members } = useCurrentFamily()
+  const due = refillsDueSoon(data).flatMap((item) => {
+    const member = members.find((m) => m.id === item.medication.memberId)
+    return member ? [{ ...item, member }] : []
+  })
+  if (due.length === 0) return null
+
+  return (
+    <section
+      aria-labelledby="needs-attention-heading"
+      className="flex flex-col gap-4 rounded-card border-2 border-warn-400 bg-warn-50 p-6 md:p-7"
+    >
+      <div className="flex flex-col gap-1.5">
+        <h2 id="needs-attention-heading" className="text-title font-extrabold text-warn-800">
+          Needs attention
+        </h2>
+        <p className="text-body leading-normal font-semibold text-ink">
+          {due.length === 1 ? 'This medication runs' : 'These medications run'} out within a week at the scheduled
+          doses. Ask the pharmacy or care team about a refill.
+        </p>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {due.map(({ medication, member, daysLeft }) => (
+          <li
+            key={medication.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-brand bg-white px-4 py-3.5"
+          >
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-body-lg leading-normal font-bold text-ink">
+                {member.firstName}'s {medication.name}
+              </p>
+              <p className="text-body leading-normal font-bold text-warn-800">{daysLeftText(daysLeft)}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <RefillSoonBadge />
+              <Link
+                to={`/medications?member=${member.id}&medication=${medication.id}`}
+                className="rounded-sm text-label font-bold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                See details ↗<span className="sr-only"> for {member.firstName}'s {medication.name}</span>
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
