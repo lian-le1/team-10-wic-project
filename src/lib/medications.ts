@@ -213,29 +213,38 @@ export async function updateSupply({ id, remaining, unit }: { id: string; remain
   expectRow(data)
 }
 
-/** Takes 1 off the recorded supply, not going below 0. Does nothing if no supply is recorded. */
-async function takeOneFromSupply(medicationId: string) {
+/**
+ * Changes the recorded supply by 1 (`change` is -1 or 1), not going below 0.
+ * Does nothing if no supply is recorded. Resolves to whether it changed it.
+ */
+async function adjustSupply(medicationId: string, change: -1 | 1) {
   // Only write if the amount is still what we read, so two people can't overwrite each other
   for (let attempt = 0; attempt < 3; attempt++) {
     const current = await supabase.from('medications').select('supply_remaining').eq('id', medicationId).single()
     if (current.error) throw current.error
     const remaining = current.data.supply_remaining
-    if (remaining === null || remaining === 0) return
+    if (remaining === null || remaining + change < 0) return false
 
     const updated = await supabase
       .from('medications')
-      .update({ supply_remaining: Math.max(0, remaining - 1) })
+      .update({ supply_remaining: remaining + change })
       .eq('id', medicationId)
       .eq('supply_remaining', remaining)
       .select('id')
     if (updated.error) throw updated.error
-    if (updated.data.length > 0) return
+    if (updated.data.length > 0) return true
   }
   throw new Error('The supply kept changing')
 }
 
-/** Logs one dose as taken now and lowers the supply. `dueAt` is a local date-time. */
-export async function markDoseTaken(medicationId: string, dueAt: string, takenBy: string) {
+/** What logging a dose did, so it can be undone exactly. */
+export type DoseTaken = { medicationId: string; logId: string; tookFromSupply: boolean }
+
+/**
+ * Logs one dose as taken now and lowers the supply. `dueAt` is a local date-time.
+ * Resolves to null when someone else had already logged it.
+ */
+export async function markDoseTaken(medicationId: string, dueAt: string, takenBy: string): Promise<DoseTaken | null> {
   const log = await supabase
     .from('dose_logs')
     // Sent with its time zone; without one the database would read it as UTC
@@ -243,16 +252,25 @@ export async function markDoseTaken(medicationId: string, dueAt: string, takenBy
     .select('id')
     .single()
   // 23505: someone already logged this dose, and the supply was lowered then
-  if (log.error?.code === '23505') return
+  if (log.error?.code === '23505') return null
   if (log.error) throw log.error
 
   try {
-    await takeOneFromSupply(medicationId)
+    const tookFromSupply = await adjustSupply(medicationId, -1)
+    return { medicationId, logId: log.data.id, tookFromSupply }
   } catch (error) {
     // Undo the log so trying again does both
     await supabase.from('dose_logs').delete().eq('id', log.data.id)
     throw error
   }
+}
+
+/** Reverses markDoseTaken: removes the log and puts back what it took from the supply. */
+export async function undoDoseTaken({ medicationId, logId, tookFromSupply }: DoseTaken) {
+  const { data, error } = await supabase.from('dose_logs').delete().eq('id', logId).select('id')
+  if (error) throw error
+  // Already gone, so it was undone before; don't give the supply back twice
+  if (data.length > 0 && tookFromSupply) await adjustSupply(medicationId, 1)
 }
 
 /** A concern to raise with the care team. Nothing is sent to anyone. */

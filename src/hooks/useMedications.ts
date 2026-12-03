@@ -6,6 +6,7 @@ import {
   deleteMedication,
   fetchMedications,
   markDoseTaken,
+  undoDoseTaken,
   updateMedication,
   updateSupply,
 } from '../lib/medications'
@@ -50,6 +51,7 @@ export const useUpdateMedication = () => useMedicationMutation(updateMedication)
 export const useDeleteMedication = () => useMedicationMutation(deleteMedication)
 export const useUpdateSupply = () => useMedicationMutation(updateSupply)
 export const useAddHealthNote = () => useMedicationMutation(addHealthNote)
+export const useUndoDoseTaken = () => useMedicationMutation(undoDoseTaken)
 
 export function useMarkDoseTaken() {
   const { currentMember } = useCurrentFamily()

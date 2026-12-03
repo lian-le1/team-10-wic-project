@@ -4,6 +4,7 @@ import bellIcon from '../assets/icons/bell.svg'
 import calendarIcon from '../assets/icons/calendar-days-teal.svg'
 import chevronDownIcon from '../assets/icons/chevron-down-sm.svg'
 import chevronsUpDownIcon from '../assets/icons/chevrons-up-down.svg'
+import clockIcon from '../assets/icons/clock.svg'
 import circleHelpIcon from '../assets/icons/circle-help.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
 import houseHeartIcon from '../assets/icons/house-heart.svg'
@@ -26,6 +27,7 @@ const navItems = [
   { to: '/calendar', label: 'Family calendar', icon: calendarIcon },
   { to: '/manage', label: 'Family management', icon: usersIcon },
   { to: '/medications', label: 'Medication inventory', icon: pillIcon },
+  { to: '/today', label: 'Today (large view)', icon: clockIcon },
 ]
 
 /** Shell for every logged-in screen: sidebar navigation, utility bar, and the page in <Outlet />. */

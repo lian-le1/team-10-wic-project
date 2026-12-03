@@ -19,16 +19,20 @@ export function MissedIcon({ className }: { className?: string }) {
 }
 
 /** A red "Missed" pill with an icon. The word carries the meaning, not only the color. */
-export function MissedBadge({ size = 'md', className }: { size?: 'sm' | 'md'; className?: string }) {
+export function MissedBadge({ size = 'md', className }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
     <span
       className={cn(
         'inline-flex w-fit shrink-0 items-center rounded-full border-2 border-danger-400 bg-danger-100 font-extrabold text-danger-800',
-        size === 'md' ? 'gap-2 px-3 py-1 text-label' : 'gap-1.5 px-2 py-0.5 text-eyebrow',
+        {
+          sm: 'gap-1.5 px-2 py-0.5 text-eyebrow',
+          md: 'gap-2 px-3 py-1 text-label',
+          lg: 'gap-2.5 px-4 py-1.5 text-title',
+        }[size],
         className,
       )}
     >
-      <MissedIcon className={size === 'sm' ? 'size-4' : undefined} />
+      <MissedIcon className={{ sm: 'size-4', md: undefined, lg: 'size-6' }[size]} />
       Missed
     </span>
   )
