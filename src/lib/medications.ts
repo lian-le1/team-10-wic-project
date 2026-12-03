@@ -352,3 +352,22 @@ export function missedOrLateDoses(data: MedicationData, now: Date): ScheduledDos
     .flat()
     .filter((dose) => dose.status === 'missed' || dose.late)
 }
+
+const formatClock = (time: string) =>
+  new Date(`2000-01-01T${time}:00`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+
+/** Scheduled times, e.g. "8:00 AM & 6:00 PM"; empty when there are none. */
+export function scheduleTimes(data: Pick<MedicationData, 'schedules'>, medication: Medication) {
+  return data.schedules
+    .filter((s) => s.medicationId === medication.id)
+    .map((s) => formatClock(s.time))
+    .join(' & ')
+}
+
+/** e.g. "Daily · 8:00 AM", "As needed", or the recorded frequency when there are no times. */
+export function scheduleLabel(data: Pick<MedicationData, 'schedules'>, medication: Medication) {
+  if (medication.asNeeded) return 'As needed'
+  const times = scheduleTimes(data, medication)
+  if (times) return `Daily · ${times}`
+  return [medication.frequency, 'No set times'].filter(Boolean).join(' · ')
+}

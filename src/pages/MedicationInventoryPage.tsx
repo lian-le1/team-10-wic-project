@@ -36,7 +36,14 @@ import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
-import { dosesOn, isActiveMedication, missedOrLateDoses, takenText, type MedicationData } from '../lib/medications'
+import {
+  dosesOn,
+  isActiveMedication,
+  missedOrLateDoses,
+  scheduleLabel,
+  takenText,
+  type MedicationData,
+} from '../lib/medications'
 import { daysLeftText, refillEstimate, type RefillEstimate } from '../lib/refill'
 
 /** 'all' or a member id */
@@ -53,22 +60,6 @@ const formatDate = (
   day: string,
   options: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' },
 ) => new Date(`${day}T00:00:00`).toLocaleDateString('en-US', options)
-
-/** Scheduled times, e.g. "8:00 AM & 6:00 PM"; empty when there are none. */
-function scheduleTimes(data: MedicationData, medication: Medication) {
-  return data.schedules
-    .filter((s) => s.medicationId === medication.id)
-    .map((s) => formatTime(`2000-01-01T${s.time}:00`))
-    .join(' & ')
-}
-
-/** e.g. "Daily · 8:00 AM", "As needed", or the recorded frequency when there are no times. */
-function scheduleLabel(data: MedicationData, medication: Medication) {
-  if (medication.asNeeded) return 'As needed'
-  const times = scheduleTimes(data, medication)
-  if (times) return `Daily · ${times}`
-  return [medication.frequency, 'No set times'].filter(Boolean).join(' · ')
-}
 
 /** `doses` are this medication's doses today. */
 function todaysStatus(medication: Medication, doses: ScheduledDose[]) {
@@ -221,9 +212,22 @@ export default function MedicationInventoryPage() {
                   onDelete={() => remove.mutate(selected.id)}
                 />
               ) : (
-                <EmptyState>
-                  No medications recorded{person && ` for ${person.firstName}`} yet. Use "Add medication" to record one.
-                </EmptyState>
+                <div className="flex flex-col items-start gap-3">
+                  <EmptyState>
+                    No medications recorded{person && ` for ${person.firstName}`} yet. Use "Add medication" to record
+                    one.
+                  </EmptyState>
+                  {person && (
+                    <ButtonLink
+                      href={`/medications/summary/${person.id}`}
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Doctor-visit summary for ${fullName(person)}`}
+                    >
+                      Doctor-visit summary
+                    </ButtonLink>
+                  )}
+                </div>
               )}
               {person && (
                 <div className="grid gap-5 md:grid-cols-2">
@@ -277,6 +281,14 @@ function PersonMedications({
           </p>
         </div>
       </div>
+      <ButtonLink
+        href={`/medications/summary/${member.id}`}
+        variant="outline"
+        size="sm"
+        aria-label={`Doctor-visit summary for ${fullName(member)}`}
+      >
+        Doctor-visit summary
+      </ButtonLink>
       <ul className="flex flex-col gap-5">
         {list.map((medication) => {
           const isSelected = medication.id === selectedId

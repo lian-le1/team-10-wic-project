@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout.tsx'
 import AddMedicationPage from './pages/AddMedicationPage.tsx'
+import DoctorVisitSummaryPage from './pages/DoctorVisitSummaryPage.tsx'
 import EditMedicationPage from './pages/EditMedicationPage.tsx'
 import Layout from './components/Layout.tsx'
 import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
@@ -32,6 +33,8 @@ export default function App() {
         <Route element={<RequireMember />}>
           {/* Large view for older adults: no sidebar, just a link back */}
           <Route path="today" element={<TodayPage />} />
+          {/* Printable page: no sidebar to hide */}
+          <Route path="medications/summary/:memberId" element={<DoctorVisitSummaryPage />} />
           <Route element={<AppLayout />}>
             <Route path="family" element={<FamilyOverviewPage />} />
             <Route path="calendar" element={<FamilyCalendarPage />} />

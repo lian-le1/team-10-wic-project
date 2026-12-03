@@ -153,3 +153,24 @@
     }
   }
 }
+
+/* Printing (the doctor-visit summary): letter paper, and inside .print-plain
+   everything is black on white so it prints clearly on any printer */
+@page {
+  size: letter;
+  margin: 0.5in;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .print-plain,
+  .print-plain * {
+    color: black !important;
+    background: white !important;
+    border-color: black !important;
+    box-shadow: none !important;
+  }
+}
