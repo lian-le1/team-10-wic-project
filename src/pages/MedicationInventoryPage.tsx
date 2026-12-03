@@ -10,6 +10,7 @@ import phoneIcon from '../assets/icons/phone-white.svg'
 import pillIcon from '../assets/icons/pill-lg.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
 import stethoscopeIcon from '../assets/icons/stethoscope.svg'
+import { MissedBadge, MissedDoseActions } from '../components/MissedDose'
 import RefillStatus, { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button, ButtonLink } from '../components/ui/Button'
@@ -35,7 +36,7 @@ import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
-import { dosesOn, type MedicationData, isActiveMedication } from '../lib/medications'
+import { dosesOn, isActiveMedication, missedOrLateDoses, takenText, type MedicationData } from '../lib/medications'
 import { daysLeftText, refillEstimate, type RefillEstimate } from '../lib/refill'
 
 /** 'all' or a member id */
@@ -76,10 +77,15 @@ function todaysStatus(medication: Medication, doses: ScheduledDose[]) {
   const taken = doses.filter((d) => d.status === 'taken')
   const next = doses.find((d) => d.status === 'upcoming')
   const lastTaken = taken.at(-1)?.takenAt
+  const missed = doses.filter((d) => d.status === 'missed').length
   if (taken.length === doses.length) return `Taken · ${formatTime(lastTaken!)}`
-  if (taken.length > 0) return `${taken.length} of ${doses.length} taken · ${formatTime(lastTaken!)}`
-  if (next) return `Upcoming · ${formatTime(next.dueAt)}`
-  return 'Not logged'
+  const progress =
+    taken.length > 0
+      ? `${taken.length} of ${doses.length} taken · ${formatTime(lastTaken!)}`
+      : next
+        ? `Upcoming · ${formatTime(next.dueAt)}`
+        : !missed && 'Due now'
+  return [missed && `${missed} missed`, progress].filter(Boolean).join(' · ')
 }
 
 function statusChip(medication: Medication): { label: string; tone: 'mint' | 'quiet' } {
@@ -255,8 +261,10 @@ function PersonMedications({
   selectedId?: string
   onSelect: (id: string) => void
 }) {
+  const now = useNow()
   const list = data.medications.filter((m) => m.memberId === member.id)
   const active = list.filter(isActiveMedication).length
+  const missed = missedOrLateDoses(data, now).filter((dose) => dose.status === 'missed')
 
   return (
     <Card tone="soft" size="panel" className="gap-5">
@@ -272,6 +280,7 @@ function PersonMedications({
       <ul className="flex flex-col gap-5">
         {list.map((medication) => {
           const isSelected = medication.id === selectedId
+          const missedCount = missed.filter((dose) => dose.medicationId === medication.id).length
           return (
             <li key={medication.id}>
               <button
@@ -294,6 +303,14 @@ function PersonMedications({
                 <span className="text-caption font-semibold text-primary">
                   {scheduleLabel(data, medication)}
                 </span>
+                {missedCount > 0 && (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <MissedBadge />
+                    <span className="text-body leading-normal font-bold text-danger-800">
+                      {missedCount} {missedCount === 1 ? 'dose' : 'doses'} not logged
+                    </span>
+                  </span>
+                )}
                 <RefillStatus estimate={refillEstimate(data, medication)} />
               </button>
             </li>
@@ -322,7 +339,16 @@ function MedicationDetails({
   const chip = statusChip(medication)
   const reviewer = members.find((m) => m.id === medication.lastReviewed?.byMemberId)
   const reviewerName = reviewer && (reviewer.id === currentMember.id ? reviewer.firstName : fullName(reviewer))
+  const today = dateKey(now)
   const doses = dosesOn(data, now, now).filter((d) => d.medicationId === medication.id)
+  // Yesterday's missed doses, and those marked taken here so the person sees "Taken late"
+  const [justTaken, setJustTaken] = useState<string[]>([])
+  const missedYesterday = missedOrLateDoses(data, now).filter(
+    (d) =>
+      d.medicationId === medication.id &&
+      dateKey(new Date(d.dueAt)) !== today &&
+      (d.status === 'missed' || justTaken.includes(d.id)),
+  )
   const take = useMarkDoseTaken()
   const [confirming, setConfirming] = useState(false)
   const { lastReviewed } = medication
@@ -385,33 +411,56 @@ function MedicationDetails({
         ))}
       </dl>
 
+      {missedYesterday.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-tiny font-extrabold text-ink-subtle">MISSED YESTERDAY</h3>
+          <ul className="flex flex-col gap-3">
+            {missedYesterday.map((dose) => (
+              <DoseRow
+                key={dose.id}
+                dose={dose}
+                medication={medication}
+                member={member}
+                day={dateKey(new Date(dose.dueAt))}
+                showDay
+                onTaken={() => setJustTaken((ids) => [...ids, dose.id])}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+
       {doses.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="text-tiny font-extrabold text-ink-subtle">TODAY'S DOSES</h3>
           <ul className="flex flex-col gap-3">
-            {doses.map((dose) => (
-              <li key={dose.id} className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-label font-semibold text-ink">
-                  {formatTime(dose.dueAt)} ·{' '}
-                  {dose.status === 'taken'
-                    ? `Taken at ${formatTime(dose.takenAt!)}`
-                    : dose.status === 'upcoming'
-                      ? 'Upcoming'
-                      : 'Not logged'}
-                </p>
-                {dose.status !== 'taken' && (
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    disabled={take.isPending}
-                    aria-label={`Mark the ${formatTime(dose.dueAt)} dose as taken`}
-                    onClick={() => take.mutate({ medicationId: medication.id, dueAt: dose.dueAt })}
-                  >
-                    Mark as taken
-                  </Button>
-                )}
-              </li>
-            ))}
+            {doses.map((dose) =>
+              dose.status === 'missed' ? (
+                <DoseRow key={dose.id} dose={dose} medication={medication} member={member} day={today} />
+              ) : (
+                <li key={dose.id} className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-label font-semibold text-ink">
+                    {formatTime(dose.dueAt)} ·{' '}
+                    {dose.status === 'taken'
+                      ? `${dose.late ? 'Taken late' : 'Taken'} at ${formatTime(dose.takenAt!)}`
+                      : dose.status === 'upcoming'
+                        ? 'Upcoming'
+                        : 'Due now'}
+                  </p>
+                  {dose.status !== 'taken' && (
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      disabled={take.isPending}
+                      aria-label={`Mark the ${formatTime(dose.dueAt)} dose as taken`}
+                      onClick={() => take.mutate({ medicationId: medication.id, dueAt: dose.dueAt })}
+                    >
+                      Mark as taken
+                    </Button>
+                  )}
+                </li>
+              ),
+            )}
           </ul>
           {take.isError && <ErrorState message={saveFailed} />}
         </div>
@@ -447,6 +496,44 @@ function MedicationDetails({
           </Button>
         ))}
     </Card>
+  )
+}
+
+/** A missed dose with its actions, or once marked, "Taken late …". `day` is the dose's day, shown with `showDay`. */
+function DoseRow({
+  dose,
+  medication,
+  member,
+  day,
+  showDay = false,
+  onTaken,
+}: {
+  dose: ScheduledDose
+  medication: Medication
+  member: Member
+  day: string
+  showDay?: boolean
+  onTaken?: () => void
+}) {
+  const { members } = useCurrentFamily()
+  const dueDay = showDay ? `${formatDate(day, { month: 'short', day: 'numeric' })}, ` : ''
+  return (
+    <li className="flex flex-col gap-3 rounded-brand border-2 border-danger-400 bg-danger-50 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-label font-bold text-danger-800">
+          Due {dueDay}
+          {formatTime(dose.dueAt)}
+        </p>
+        {dose.status === 'missed' && <MissedBadge />}
+      </div>
+      {dose.status === 'taken' ? (
+        <p role="status" className="text-label font-bold text-primary-deep">
+          ✓ {takenText(dose, members, day)}
+        </p>
+      ) : (
+        <MissedDoseActions dose={dose} medication={medication} member={member} onTaken={onTaken} />
+      )}
+    </li>
   )
 }
 

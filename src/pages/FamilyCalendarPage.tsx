@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import chevronLeftIcon from '../assets/icons/chevron-left.svg'
 import chevronRightIcon from '../assets/icons/chevron-right.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
+import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
 import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import FilterPills from '../components/ui/FilterPills'
@@ -295,6 +296,7 @@ function CalendarDay({
   const doses = outsideMonth ? [] : visibleDoses(schedule, date, filter)
   // One dot per person with doses that day, in schedule order.
   const people = [...new Map(doses.map((dose) => [dose.member.id, dose.member])).values()]
+  const missed = doses.filter((dose) => dose.status === 'missed').length
   const isToday = sameDay(date, today)
   const dateLabel = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
@@ -304,7 +306,9 @@ function CalendarDay({
       onClick={onSelect}
       aria-pressed={selected}
       aria-current={isToday ? 'date' : undefined}
-      aria-label={`${dateLabel}${doses.length ? `, ${doseCount(doses.length)}` : ''}`}
+      aria-label={[dateLabel, doses.length && doseCount(doses.length), missed && `${missed} missed`]
+        .filter(Boolean)
+        .join(', ')}
       className={cn(
         'flex h-16 min-w-0 flex-col items-start gap-1.5 overflow-hidden rounded-segment p-1.5 text-left transition sm:h-24.5 sm:gap-2.5 sm:p-2.5',
         'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
@@ -347,6 +351,12 @@ function CalendarDay({
           {doseCount(doses.length)}
         </span>
       )}
+      {missed > 0 && (
+        <span aria-hidden="true" className="flex items-center gap-1 text-tiny font-extrabold text-danger-800">
+          <MissedIcon className="size-3.5" />
+          <span className="hidden sm:inline">{missed} missed</span>
+        </span>
+      )}
     </button>
   )
 }
@@ -371,12 +381,13 @@ function Legend({ schedule: { data, members }, filter }: { schedule: Schedule; f
   )
 }
 
-/** "6 scheduled · 3 taken · 3 upcoming", or a note when nothing is scheduled. */
+/** "6 scheduled · 3 taken · 1 missed · 2 upcoming", or a note when nothing is scheduled. */
 function DaySummary({ schedule, date, filter }: { schedule: Schedule; date: Date; filter: Filter }) {
   const doses = visibleDoses(schedule, date, filter)
   const count = (status: string) => doses.filter((dose) => dose.status === status).length
   const taken = count('taken')
-  const notLogged = count('not-logged')
+  const missed = count('missed')
+  const due = count('due')
   const upcoming = count('upcoming')
   const who = filter === 'all' ? 'your family' : schedule.members.find((m) => m.id === filter)?.firstName
 
@@ -384,7 +395,8 @@ function DaySummary({ schedule, date, filter }: { schedule: Schedule; date: Date
     ? [
         `${doses.length} scheduled`,
         taken && `${taken} taken`,
-        notLogged && `${notLogged} not logged`,
+        missed && `${missed} missed`,
+        due && `${due} due now`,
         upcoming && `${upcoming} upcoming`,
       ]
         .filter(Boolean)
@@ -425,8 +437,13 @@ function DayDoseList({
             <p className="text-micro font-bold text-primary">
               ✓ {takenText(dose, schedule.members, dateKey(date))}
             </p>
+          ) : dose.status === 'missed' ? (
+            <>
+              <MissedBadge size="sm" />
+              <MissedDoseActions dose={dose} medication={dose.medication} member={dose.member} className="pt-1" />
+            </>
           ) : (
-            <p className="text-micro text-dusk">{dose.status === 'upcoming' ? 'Upcoming' : 'Not logged'}</p>
+            <p className="text-micro text-dusk">{dose.status === 'upcoming' ? 'Upcoming' : 'Due now'}</p>
           )}
         </li>
       ))}

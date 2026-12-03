@@ -273,22 +273,30 @@ export const isOnList = ({ startDate, endDate }: Medication, day: string) =>
 export const isActiveMedication = (medication: Medication) => isOnList(medication, dateKey(new Date()))
 
 /**
- * "Taken 8:05 AM · Logged by Ben". `day` is the dose's day; a log made on another
- * day shows its date too. The logger may not be the person the medication is for.
+ * "Taken 8:05 AM · Logged by Ben", or "Taken late …" after the grace period.
+ * `day` is the dose's day; a log made on another day shows its date too.
+ * The logger may not be the person the medication is for.
  */
 export function takenText(dose: ScheduledDose, members: Member[], day: string) {
   const taken = new Date(dose.takenAt!)
   const time = taken.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const date = taken.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  const when = dateKey(taken) === day ? time : `${date}, ${time}`
-  if (!dose.takenBy) return `Taken ${when}`
+  const when = `${dose.late ? 'Taken late' : 'Taken'} ${dateKey(taken) === day ? time : `${date}, ${time}`}`
+  if (!dose.takenBy) return when
   const logger = members.find((m) => m.id === dose.takenBy)?.firstName ?? 'a former member'
-  return `Taken ${when} · Logged by ${logger}`
+  return `${when} · Logged by ${logger}`
 }
+
+/** A dose not logged this many minutes after its time counts as missed; logged after it, as taken late. */
+export const MISSED_AFTER_MINUTES = 30
+
+/** Missed doses from today and this many days before it still ask for attention. */
+export const MISSED_LOOKBACK_DAYS = 1
 
 /**
  * The scheduled doses for one day, in time order. A dose is only "taken" when it
- * was logged; one whose time has passed without a log is "not-logged".
+ * was logged. One whose time has passed without a log is "due", then "missed" once
+ * MISSED_AFTER_MINUTES have gone by. Days before the medication's start date have none.
  */
 export function dosesOn({ medications, schedules, logs }: MedicationData, date: Date, now: Date): ScheduledDose[] {
   const day = dateKey(date)
@@ -298,16 +306,31 @@ export function dosesOn({ medications, schedules, logs }: MedicationData, date: 
 
     const dueAt = `${day}T${schedule.time}:00`
     const due = new Date(dueAt).getTime()
+    const missedAt = due + MISSED_AFTER_MINUTES * 60_000
     const log = logs.find((l) => l.medicationId === medication.id && new Date(l.dueAt).getTime() === due)
     return [
       {
         id: `${medication.id}-${dueAt}`,
         medicationId: medication.id,
         dueAt,
-        status: log ? 'taken' : due < now.getTime() ? 'not-logged' : 'upcoming',
+        status: log ? 'taken' : now.getTime() < due ? 'upcoming' : now.getTime() < missedAt ? 'due' : 'missed',
         takenAt: log?.takenAt,
         takenBy: log?.takenBy,
+        late: log ? new Date(log.takenAt).getTime() > missedAt : undefined,
       },
     ]
   })
+}
+
+/**
+ * Doses from today and the MISSED_LOOKBACK_DAYS before it that are missed or
+ * were taken late, oldest first. Screens show the taken-late ones only right
+ * after someone marks them, so the person sees "Taken late" in place of the button.
+ */
+export function missedOrLateDoses(data: MedicationData, now: Date): ScheduledDose[] {
+  return Array.from({ length: MISSED_LOOKBACK_DAYS + 1 }, (_, i) =>
+    dosesOn(data, new Date(now.getFullYear(), now.getMonth(), now.getDate() - MISSED_LOOKBACK_DAYS + i), now),
+  )
+    .flat()
+    .filter((dose) => dose.status === 'missed' || dose.late)
 }

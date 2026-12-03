@@ -8,6 +8,7 @@ import heartIcon from '../assets/icons/heart.svg'
 import menuIcon from '../assets/icons/menu-cornflower.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart-white.svg'
 import pillIcon from '../assets/icons/pill-sm.svg'
+import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
 import { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -17,7 +18,7 @@ import Icon from '../components/ui/Icon'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
 import TextAreaField from '../components/ui/TextAreaField'
 import { dateKey } from '../lib/dates'
-import type { CheckIn, Member } from '../types/models'
+import type { CheckIn, Medication, Member } from '../types/models'
 import { useCurrentFamily } from '../hooks/useCurrentFamily'
 import { useMemberActivity, useSendCheckIn } from '../hooks/useFamilyManagement'
 import { useMedications } from '../hooks/useMedications'
@@ -25,7 +26,15 @@ import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
-import { dosesOn, takenText, type MedicationData, isActiveMedication } from '../lib/medications'
+import {
+  dosesOn,
+  isActiveMedication,
+  MISSED_AFTER_MINUTES,
+  missedOrLateDoses,
+  takenText,
+  type MedicationData,
+} from '../lib/medications'
+import { nudgeConfirmation } from '../lib/nudge'
 import { daysLeftText, refillsDueSoon } from '../lib/refill'
 
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -153,7 +162,7 @@ export default function FamilyOverviewPage() {
         </Card>
       </section>
 
-      {medications.data && <NeedsAttention data={medications.data} />}
+      {medications.data && <NeedsAttention data={medications.data} now={now} />}
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <TodaysSchedule query={medications} data={medications.data} doses={doses} now={now} />
@@ -254,53 +263,116 @@ function MetricValue({ value, caption, className }: { value: string; caption: st
   )
 }
 
-/** Medications running low. Shown only when there's something to act on. */
-function NeedsAttention({ data }: { data: MedicationData }) {
+/** Missed doses and medications running low. Shown only when there's something to act on. */
+function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
   const { members } = useCurrentFamily()
-  const due = refillsDueSoon(data).flatMap((item) => {
+  // Doses marked here stay listed as "Taken late", so the button doesn't just vanish
+  const [justTaken, setJustTaken] = useState<string[]>([])
+  const today = dateKey(now)
+  const withMember = <T extends { medication: Medication }>(item: T) => {
     const member = members.find((m) => m.id === item.medication.memberId)
     return member ? [{ ...item, member }] : []
-  })
-  if (due.length === 0) return null
+  }
+  const missed = missedOrLateDoses(data, now)
+    .filter((dose) => dose.status === 'missed' || justTaken.includes(dose.id))
+    .flatMap((dose) => withMember({ dose, medication: data.medications.find((m) => m.id === dose.medicationId)! }))
+  const due = refillsDueSoon(data).flatMap(withMember)
+  if (missed.length === 0 && due.length === 0) return null
 
   return (
     <section
       aria-labelledby="needs-attention-heading"
-      className="flex flex-col gap-4 rounded-card border-2 border-warn-400 bg-warn-50 p-6 md:p-7"
+      className={cn(
+        'flex flex-col gap-6 rounded-card border-2 bg-white p-6 md:p-7',
+        missed.length > 0 ? 'border-danger-400' : 'border-warn-400',
+      )}
     >
-      <div className="flex flex-col gap-1.5">
-        <h2 id="needs-attention-heading" className="text-title font-extrabold text-warn-800">
-          Needs attention
-        </h2>
-        <p className="text-body leading-normal font-semibold text-ink">
-          {due.length === 1 ? 'This medication runs' : 'These medications run'} out within a week at the scheduled
-          doses. Ask the pharmacy or care team about a refill.
-        </p>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {due.map(({ medication, member, daysLeft }) => (
-          <li
-            key={medication.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-brand bg-white px-4 py-3.5"
-          >
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-body-lg leading-normal font-bold text-ink">
-                {member.firstName}'s {medication.name}
-              </p>
-              <p className="text-body leading-normal font-bold text-warn-800">{daysLeftText(daysLeft)}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <RefillSoonBadge />
-              <Link
-                to={`/medications?member=${member.id}&medication=${medication.id}`}
-                className="rounded-sm text-label font-bold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      <h2 id="needs-attention-heading" className="text-title font-extrabold text-ink">
+        Needs attention
+      </h2>
+
+      {missed.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h3 className="flex items-center gap-2 text-body-xl leading-normal font-extrabold text-danger-800">
+              <MissedIcon />
+              Missed doses
+            </h3>
+            <p className="text-body leading-normal font-semibold text-ink">
+              Not logged within {MISSED_AFTER_MINUTES} minutes of the scheduled time, today or yesterday. If it was
+              taken, mark it so the family knows.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {missed.map(({ dose, medication, member }) => (
+              <li
+                key={dose.id}
+                className="flex flex-col gap-3 rounded-brand border-2 border-danger-400 bg-danger-50 px-4 py-3.5"
               >
-                See details ↗<span className="sr-only"> for {member.firstName}'s {medication.name}</span>
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="text-body-lg leading-normal font-bold text-ink">
+                      {member.firstName}'s {medication.name}
+                    </p>
+                    <p className="text-body leading-normal font-bold text-danger-800">
+                      Due {formatTime(dose.dueAt)} {dateKey(new Date(dose.dueAt)) === today ? 'today' : 'yesterday'}
+                    </p>
+                  </div>
+                  {dose.status === 'missed' && <MissedBadge />}
+                </div>
+                {dose.status === 'taken' ? (
+                  <p role="status" className="text-body leading-normal font-bold text-primary-deep">
+                    ✓ {takenText(dose, members, dateKey(new Date(dose.dueAt)))}
+                  </p>
+                ) : (
+                  <MissedDoseActions
+                    dose={dose}
+                    medication={medication}
+                    member={member}
+                    onTaken={() => setJustTaken((ids) => [...ids, dose.id])}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {due.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-body-xl leading-normal font-extrabold text-warn-800">Running low</h3>
+            <p className="text-body leading-normal font-semibold text-ink">
+              {due.length === 1 ? 'This medication runs' : 'These medications run'} out within a week at the
+              scheduled doses. Ask the pharmacy or care team about a refill.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {due.map(({ medication, member, daysLeft }) => (
+              <li
+                key={medication.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-brand bg-warn-50 px-4 py-3.5"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="text-body-lg leading-normal font-bold text-ink">
+                    {member.firstName}'s {medication.name}
+                  </p>
+                  <p className="text-body leading-normal font-bold text-warn-800">{daysLeftText(daysLeft)}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <RefillSoonBadge />
+                  <Link
+                    to={`/medications?member=${member.id}&medication=${medication.id}`}
+                    className="rounded-sm text-label font-bold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    See details ↗<span className="sr-only"> for {member.firstName}'s {medication.name}</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }
@@ -371,9 +443,13 @@ function TodaysSchedule({
                     )}
                   </div>
                   <div className="flex shrink-0 justify-end sm:w-22.5">
-                    <Chip variant="tag" tone={dose.status === 'taken' ? 'mint' : 'quiet'}>
-                      {dose.status === 'taken' ? 'Taken' : dose.status === 'upcoming' ? 'Upcoming' : 'Not logged'}
-                    </Chip>
+                    {dose.status === 'missed' ? (
+                      <MissedBadge size="sm" />
+                    ) : (
+                      <Chip variant="tag" tone={dose.status === 'taken' ? 'mint' : 'quiet'}>
+                        {dose.status === 'taken' ? 'Taken' : dose.status === 'upcoming' ? 'Upcoming' : 'Due now'}
+                      </Chip>
+                    )}
                   </div>
                 </li>
               )
@@ -496,8 +572,7 @@ function FamilyCheckIns({ query, checkIns }: { query: Query; checkIns?: CheckIn[
           ))}
           {/* Notifications aren't built, so say plainly that nothing was sent */}
           <p role="status" className="rounded-brand-sm bg-mint-50 p-3 text-caption font-semibold text-ink empty:hidden">
-            {nudged &&
-              `Nice thought! Nudges aren't sent yet, so ${nudged} won't be notified. A quick call or text will reach them.`}
+            {nudged && nudgeConfirmation(nudged)}
           </p>
         </>
       )}

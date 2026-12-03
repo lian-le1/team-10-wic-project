@@ -36,6 +36,13 @@
   --color-warn-400: #c27a1f;
   --color-warn-800: #8a3d0a;
 
+  /* Colors: urgent, such as a missed dose. danger-800 text is 7.8:1 on white, 7.0:1 on danger-50 and
+     5.9:1 on danger-100; white on danger-800 is 7.8:1. danger-400 is for borders (4.1:1 on danger-50). */
+  --color-danger-50: #fdf0ef;
+  --color-danger-100: #fbdad6;
+  --color-danger-400: #d0453a;
+  --color-danger-800: #a11d1d;
+
   /* Colors: text */
   --color-ink: #1a3d35; /* strongest headings */
   --color-ink-muted: #3a7a6a; /* supporting copy */

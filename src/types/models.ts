@@ -84,8 +84,11 @@ export type HealthNote = {
   text: string
 }
 
-/** 'not-logged': the time has passed and nobody recorded it */
-export type DoseStatus = 'taken' | 'upcoming' | 'not-logged'
+/**
+ * 'due': its time has passed but nobody has logged it yet, within the grace period.
+ * 'missed': still not logged once the grace period (MISSED_AFTER_MINUTES) is over.
+ */
+export type DoseStatus = 'taken' | 'upcoming' | 'due' | 'missed'
 
 export type ScheduledDose = {
   id: string
@@ -97,6 +100,8 @@ export type ScheduledDose = {
   takenAt?: string
   /** Member who recorded it as taken, when known */
   takenBy?: string
+  /** Taken, but logged after the grace period */
+  late?: boolean
 }
 
 /** A recurring daily dose: the calendar's events are generated from these. */
