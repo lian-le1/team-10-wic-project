@@ -7,19 +7,35 @@ const lines = [-90, -45, 0, 45, 90, 135, 180, 225].map((angle) => {
 })
 
 /**
- * "Taken" after tapping "I took it": a two-tone capsule, blue on the left and
+ * "Taken" after tapping a dose's check button: a two-tone capsule, blue on the left and
  * teal on the right. With `animate`, the halves slide together from 56px
  * apart, squash slightly as they meet, short lines flash around them, and
  * then the text fades in, about 0.5s in all (timings in src/index.css). When
  * the device prefers reduced motion it shows the closed capsule and text at once.
  */
-export default function TakenCapsule({ label, animate = false }: { label: string; animate?: boolean }) {
+export default function TakenCapsule({
+  label,
+  animate = false,
+  compact = false,
+}: {
+  label: string
+  animate?: boolean
+  /** Smaller, for the large view's checklist rows: 20px text, a 48px capsule */
+  compact?: boolean
+}) {
+  const half = compact ? 'h-6 w-6' : 'h-8 w-8'
   return (
-    <p role="status" className="flex min-h-16 items-center gap-5 text-2xl font-extrabold text-primary-deep">
+    <p
+      role="status"
+      className={cn(
+        'flex items-center font-extrabold text-primary-deep',
+        compact ? 'min-h-14 gap-3 text-title' : 'min-h-16 gap-5 text-2xl',
+      )}
+    >
       <span aria-hidden="true" className="relative flex shrink-0 items-center">
         <span className={cn('flex', animate && 'motion-safe:animate-capsule-squash')}>
-          <span className={cn('h-8 w-8 rounded-l-full bg-capsule-blue', animate && 'motion-safe:animate-capsule-left')} />
-          <span className={cn('h-8 w-8 rounded-r-full bg-primary', animate && 'motion-safe:animate-capsule-right')} />
+          <span className={cn(half, 'rounded-l-full bg-capsule-blue', animate && 'motion-safe:animate-capsule-left')} />
+          <span className={cn(half, 'rounded-r-full bg-primary', animate && 'motion-safe:animate-capsule-right')} />
         </span>
         {animate &&
           lines.map(([angle, x, y]) => (

@@ -25,7 +25,7 @@ const howTos = [
   {
     question: 'mark a dose as taken?',
     steps:
-      'In Large view, tap "I took it" on the dose. On Medication inventory or the Family calendar, select "Mark as taken" next to the dose. A missed dose can still be marked; it shows as taken late.',
+      'In Large view, tap the round check button at the end of the dose row. On Medication inventory or the Family calendar, select "Mark as taken" next to the dose. A missed dose can still be marked; it shows as taken late.',
     link: { to: '/family', label: 'Open Family overview' },
   },
 ]
