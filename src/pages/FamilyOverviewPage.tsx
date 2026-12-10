@@ -121,25 +121,37 @@ export default function FamilyOverviewPage() {
 
       <NudgeBanner memberIds={[currentMember.id]} />
 
-      {medications.data && <NeedsAttention data={medications.data} now={now} />}
+      {/* Phones: one column, in this order. 1024px and wider: Today on the left (wider),
+          Needs attention above Family check-ins on the right. */}
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-8">
+        {medications.data && (
+          <div className="lg:col-start-2 lg:row-start-1">
+            <NeedsAttention data={medications.data} now={now} />
+          </div>
+        )}
 
-      <TodaySection
-        query={medications}
-        data={medications.data}
-        doses={shownDoses}
-        person={person}
-        onChoose={choosePerson}
-        now={now}
-      />
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <TodaySection
+            query={medications}
+            data={medications.data}
+            doses={shownDoses}
+            person={person}
+            onChoose={choosePerson}
+            now={now}
+          />
+        </div>
 
-      <FamilyCheckIns
-        query={activity}
-        checkIns={activity.data?.checkIns}
-        onWrite={() => {
-          setSent(false)
-          setWriting(true)
-        }}
-      />
+        <div className="lg:col-start-2 lg:row-start-2">
+          <FamilyCheckIns
+            query={activity}
+            checkIns={activity.data?.checkIns}
+            onWrite={() => {
+              setSent(false)
+              setWriting(true)
+            }}
+          />
+        </div>
+      </div>
 
       <p className="text-micro leading-normal font-semibold text-primary">
         CareCapsule does not provide medical advice. Contact your care team with medication questions.

@@ -1,14 +1,11 @@
 import { Link } from 'react-router'
-import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import calendarCheckIcon from '../assets/icons/calendar-check.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
-import quoteIcon from '../assets/icons/quote.svg'
 import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import usersIcon from '../assets/icons/users.svg'
 import Avatar from '../components/ui/Avatar'
 import { ButtonLink } from '../components/ui/Button'
 import Container from '../components/ui/Container'
-import Eyebrow from '../components/ui/Eyebrow'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
 import SectionHeading from '../components/ui/SectionHeading'
@@ -16,16 +13,23 @@ import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { textLinkClasses } from '../lib/contact'
 
+/** What CareCapsule offers: each principle with the everyday detail behind it. */
 const principles = [
-  { icon: calendarCheckIcon, label: 'One shared schedule' },
-  { icon: usersIcon, label: 'Everyone in the loop' },
-  { icon: heartHandshakeIcon, label: 'Care, without the overwhelm' },
-]
-
-const features = [
-  { title: 'A home for every medication', body: 'Names, schedules and expiration dates, kept together.' },
-  { title: 'A rhythm you can share', body: "Everyone's routines in one calm calendar." },
-  { title: 'Small check-ins. Big comfort.', body: "A quick note lets the family know how you're doing." },
+  {
+    icon: calendarCheckIcon,
+    title: 'One shared schedule',
+    body: "Everyone's medications and routines in one calm calendar.",
+  },
+  {
+    icon: usersIcon,
+    title: 'Everyone in the loop',
+    body: "A quick check-in or nudge lets the family know how you're doing.",
+  },
+  {
+    icon: heartHandshakeIcon,
+    title: 'Care, without the overwhelm',
+    body: 'Names, doses, refills and expiration dates, kept together.',
+  },
 ]
 
 const steps = [
@@ -41,13 +45,8 @@ export default function WelcomePage() {
   return (
     <>
       <Hero />
-      <CarePrinciples />
-      <Features />
       <HowItWorks />
-      <SharedOverview />
       <Privacy />
-      <FamilyPerspective />
-      <Faq />
       <GetStarted />
     </>
   )
@@ -392,96 +391,52 @@ function NoteCard({ note, inline = false, className }: { note: FridgeNote; inlin
   )
 }
 
-function CarePrinciples() {
-  return (
-    <section aria-label="What CareCapsule offers" className="bg-mint-100">
-      <Container className="lg:px-35">
-        <ul className="flex flex-col gap-4 py-6 sm:flex-row sm:flex-wrap sm:justify-between">
-          {principles.map((principle) => (
-            <li key={principle.label} className="flex items-center gap-3 text-body font-bold text-ink">
-              <Icon src={principle.icon} />
-              {principle.label}
-            </li>
-          ))}
-        </ul>
-      </Container>
-    </section>
-  )
-}
-
-function Features() {
-  return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-4">
-      <Container className="flex flex-col gap-12 py-16 lg:px-gutter lg:py-section">
-        <SectionHeading
-          id="features-title"
-          eyebrow="Less to keep in your head"
-          title="The everyday details, cared for."
-          description="From the first reminder to the last check-in, find a gentler way to keep your family connected."
-        />
-        <ol className="mx-auto flex w-full max-w-3xl flex-col divide-y divide-mint-divider">
-          {features.map((feature, index) => (
-            <li key={feature.title} className="flex items-baseline gap-6 py-6 sm:gap-8">
-              <span aria-hidden="true" className="w-10 shrink-0 font-display text-headline-xs font-bold text-primary">
-                {index + 1}
-              </span>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="text-title font-extrabold text-ink">{feature.title}</h3>
-                <p className="text-body-lg leading-normal font-semibold text-ink-muted">{feature.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Container>
-    </section>
-  )
-}
-
+/** What CareCapsule offers and the three steps to start, in one section. */
 function HowItWorks() {
   return (
     <section id="how-it-works" aria-labelledby="how-it-works-title" className="scroll-mt-4 bg-mint-50">
-      <Container className="flex flex-col gap-14 py-16 lg:px-30 lg:py-section">
+      <Container className="flex flex-col gap-12 py-16 lg:px-30 lg:py-20">
         <SectionHeading
           id="how-it-works-title"
-          eyebrow="A simple start"
-          title="A family space in three little steps."
-          description="You don't have to figure it all out at once. Start together, then build a routine that feels like yours."
+          eyebrow="How it works"
+          title="The everyday details, cared for."
+          description="From the first reminder to the last check-in, a gentler way to keep your family connected."
         />
-        <ol className="grid gap-10 md:grid-cols-3 md:gap-16">
-          {steps.map((step, index) => (
-            <li key={step.title} className="flex flex-col items-start gap-3.5">
-              <IconBadge tone="primary" className="size-12 text-title font-extrabold">
-                {String(index + 1).padStart(2, '0')}
+
+        {/* "Why CareCapsule" in the header links here */}
+        <ul id="features" aria-label="What CareCapsule offers" className="grid scroll-mt-4 gap-8 md:grid-cols-3 md:gap-10">
+          {principles.map((principle) => (
+            <li key={principle.title} className="flex flex-col items-start gap-3">
+              <IconBadge tone="mint-strong" className="size-12">
+                <Icon src={principle.icon} />
               </IconBadge>
-              <h3 className="font-display text-title font-extrabold text-primary">{step.title}</h3>
-              <p className="text-body font-semibold text-primary">{step.body}</p>
+              <h3 className="text-title font-extrabold text-ink">{principle.title}</h3>
+              <p className="text-body-lg leading-normal font-semibold text-ink-muted">{principle.body}</p>
             </li>
           ))}
-        </ol>
-      </Container>
-    </section>
-  )
-}
+        </ul>
 
-function SharedOverview() {
-  return (
-    <section aria-labelledby="overview-title">
-      <Container className="flex flex-col items-center gap-6 py-16 text-center lg:px-30 lg:py-22">
-        <Eyebrow>Together, even from afar</Eyebrow>
-        <h2
-          id="overview-title"
-          className="text-title-lg leading-[1.15] font-extrabold text-ink sm:text-headline sm:leading-[1.15]"
-        >
-          Less "did you remember?" <br className="hidden sm:inline" />
-          More "how are you?"
-        </h2>
-        <p className="max-w-162.5 text-body-lg leading-[1.75] font-semibold text-ink-muted">
-          Stay close without hovering. See what's been checked off, what's next, and how everyone is feeling —
-          wherever the day takes you.
-        </p>
-        <ButtonLink href="/join" icon={<Icon src={arrowRightIcon} />}>
-          Make space for your family
-        </ButtonLink>
+        <div className="flex flex-col gap-8 border-t border-mint-divider pt-12">
+          <h3 className="font-display text-title-lg font-extrabold text-primary sm:text-headline-sm">
+            A family space in three little steps.
+          </h3>
+          <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
+            {steps.map((step, index) => (
+              <li key={step.title} className="flex items-start gap-4">
+                <span aria-hidden="true" className="w-10 shrink-0 font-display text-headline-xs font-bold text-primary">
+                  {index + 1}
+                </span>
+                <div className="flex flex-col gap-1.5">
+                  <h4 className="text-title font-extrabold text-ink">{step.title}</h4>
+                  <p className="text-body font-semibold text-ink-muted">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Link to="/help" className={cn(textLinkClasses, 'self-start text-body-lg')}>
+            Questions? We're here to help →
+          </Link>
+        </div>
       </Container>
     </section>
   )
@@ -509,45 +464,6 @@ function Privacy() {
         </div>
         <Link to="/privacy" className={cn(textLinkClasses, 'shrink-0')}>
           Our approach to privacy →
-        </Link>
-      </Container>
-    </section>
-  )
-}
-
-function FamilyPerspective() {
-  return (
-    <section aria-label="The feeling behind CareCapsule">
-      <Container className="flex flex-col items-center gap-6 py-16 text-center lg:px-60 lg:py-section">
-        <IconBadge className="size-14">
-          <Icon src={quoteIcon} />
-        </IconBadge>
-        <figure className="flex flex-col items-center gap-6">
-          <blockquote className="text-lead leading-[1.5] font-bold text-balance text-primary sm:text-quote">
-            "It's not about keeping track of each other. <br className="hidden md:inline" />
-            It's about knowing we're there for each other."
-          </blockquote>
-          <figcaption className="text-label font-semibold text-primary">The feeling behind CareCapsule</figcaption>
-        </figure>
-      </Container>
-    </section>
-  )
-}
-
-/** The questions live on the Help page; this points there. */
-function Faq() {
-  return (
-    <section aria-labelledby="faq-title">
-      <Container className="flex flex-col items-center gap-4 py-16 text-center lg:px-30 lg:py-18">
-        <Eyebrow>A few things to know</Eyebrow>
-        <h2 id="faq-title" className="text-title-lg font-extrabold text-primary sm:text-headline-sm">
-          A little clarity, before you begin.
-        </h2>
-        <p className="max-w-162.5 text-body-lg font-semibold text-ink-muted">
-          Who can join, whether CareCapsule gives medical advice, and how to get started.
-        </p>
-        <Link to="/help" className={cn(textLinkClasses, 'text-body-lg')}>
-          Questions? We're here to help →
         </Link>
       </Container>
     </section>
