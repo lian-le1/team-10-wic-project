@@ -14,7 +14,7 @@ import RequestSentPage from './pages/RequestSentPage.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
 import RequireMember from './components/RequireMember.tsx'
 import SignInPage from './pages/SignInPage.tsx'
-import TodayPage from './pages/TodayPage.tsx'
+import TodayShortcut from './components/TodayShortcut.tsx'
 import WelcomePage from './pages/WelcomePage.tsx'
 
 export default function App() {
@@ -31,8 +31,8 @@ export default function App() {
 
       <Route element={<RequireAuth />}>
         <Route element={<RequireMember />}>
-          {/* Large view for older adults: no sidebar, just a link back */}
-          <Route path="today" element={<TodayPage />} />
+          {/* Shortcut: Family overview with the large view on */}
+          <Route path="today" element={<TodayShortcut />} />
           {/* Printable page: no sidebar to hide */}
           <Route path="medications/summary/:memberId" element={<DoctorVisitSummaryPage />} />
           <Route element={<AppLayout />}>

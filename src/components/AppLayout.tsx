@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import bellIcon from '../assets/icons/bell.svg'
 import calendarIcon from '../assets/icons/calendar-days-teal.svg'
 import chevronDownIcon from '../assets/icons/chevron-down-sm.svg'
@@ -12,6 +12,7 @@ import houseIcon from '../assets/icons/house.svg'
 import pillIcon from '../assets/icons/pill-md.svg'
 import usersIcon from '../assets/icons/users.svg'
 import { useCurrentFamily } from '../hooks/useCurrentFamily'
+import { useLargeView } from '../hooks/useLargeView'
 import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
@@ -27,7 +28,7 @@ const navItems = [
   { to: '/calendar', label: 'Family calendar', icon: calendarIcon },
   { to: '/manage', label: 'Family management', icon: usersIcon },
   { to: '/medications', label: 'Medication inventory', icon: pillIcon },
-  { to: '/today', label: 'Today (large view)', icon: clockIcon },
+  { to: '/today', label: 'Large view', icon: clockIcon },
 ]
 
 /** Shell for every logged-in screen: sidebar navigation, utility bar, and the page in <Outlet />. */
@@ -35,6 +36,11 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { currentMember } = useCurrentFamily()
   const now = useNow()
+  const largeView = useLargeView()
+  const { pathname } = useLocation()
+
+  // Family overview's large view shows only the big dose cards: no sidebar or utility bar
+  if (largeView && pathname.replace(/\/$/, '') === '/family') return <Outlet />
 
   return (
     <div className="flex min-h-screen bg-canvas">

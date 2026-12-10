@@ -9,7 +9,9 @@ import menuIcon from '../assets/icons/menu-cornflower.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart-white.svg'
 import pillIcon from '../assets/icons/pill-sm.svg'
 import DoseSections from '../components/DoseSections'
+import LargeView from '../components/LargeView'
 import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
+import PersonPicker from '../components/PersonPicker'
 import { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -22,6 +24,7 @@ import TextAreaField from '../components/ui/TextAreaField'
 import { dateKey } from '../lib/dates'
 import type { CheckIn, Medication, Member } from '../types/models'
 import { useCurrentFamily } from '../hooks/useCurrentFamily'
+import { setLargeView, useChosenPerson, useLargeView, type PersonChoice } from '../hooks/useLargeView'
 import { useMemberActivity, useSendCheckIn } from '../hooks/useFamilyManagement'
 import { useMedications } from '../hooks/useMedications'
 import { useNow } from '../hooks/useNow'
@@ -79,18 +82,26 @@ type Dose = ReturnType<typeof dosesToday>[number]
 type Query = { isPending: boolean; refetch: () => unknown }
 
 export default function FamilyOverviewPage() {
-  const { members, currentMember } = useCurrentFamily()
+  const { family, members, currentMember } = useCurrentFamily()
   const medications = useMedications()
   const activity = useMemberActivity()
   const now = useNow()
   const [writing, setWriting] = useState(false)
   const [sent, setSent] = useState(false)
+  const largeView = useLargeView()
+  const [person, choosePerson] = useChosenPerson(family.id, members)
 
   const doses = medications.data && dosesToday(medications.data, members, now)
   const takenCount = doses?.filter((dose) => dose.status === 'taken').length ?? 0
   const activeCount = medications.data?.medications.filter(isActiveMedication).length
   const checkIns = activity.data?.checkIns
   const checkedInCount = checkIns && new Set(checkIns.map((c) => c.memberId)).size
+  // The person buttons narrow the progress, schedule and upcoming doses to one person
+  const shownDoses = person === 'all' ? doses : doses?.filter((dose) => dose.member.id === person)
+
+  if (largeView) {
+    return <LargeView data={medications.data} query={medications} person={person} onChoose={choosePerson} />
+  }
 
   return (
     <div className="flex flex-col gap-7 px-5 py-8 md:p-10">
@@ -166,12 +177,17 @@ export default function FamilyOverviewPage() {
 
       {medications.data && <NeedsAttention data={medications.data} now={now} />}
 
-      <TodaysProgress query={medications} doses={doses} />
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <PersonPicker members={members} value={person} onChange={choosePerson} />
+        <LargeViewSwitch />
+      </div>
+
+      <TodaysProgress query={medications} doses={shownDoses} />
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <TodaysSchedule query={medications} data={medications.data} doses={doses} now={now} />
+        <TodaysSchedule query={medications} data={medications.data} doses={shownDoses} person={person} now={now} />
         <div className="flex flex-col gap-5 xl:w-85 xl:shrink-0">
-          <UpcomingMedications query={medications} doses={doses} now={now} />
+          <UpcomingMedications query={medications} doses={shownDoses} now={now} />
           <FamilyCheckIns query={activity} checkIns={checkIns} />
         </div>
       </div>
@@ -180,6 +196,24 @@ export default function FamilyOverviewPage() {
         CareCapsule does not provide medical advice. Contact your care team with medication questions.
       </p>
     </div>
+  )
+}
+
+/** Turns on the large view: big dose cards for the chosen person, with no other sections or sidebar. */
+function LargeViewSwitch() {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={false}
+      onClick={() => setLargeView(true)}
+      className="flex min-h-14 items-center gap-3 rounded-full border-3 border-primary bg-white px-5 text-body-lg font-extrabold text-primary-deep hover:bg-mint-50 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary"
+    >
+      <span aria-hidden="true" className="flex h-7 w-12 items-center rounded-full bg-mint-300 p-1">
+        <span className="size-5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)]" />
+      </span>
+      Large view
+    </button>
   )
 }
 
@@ -383,16 +417,20 @@ function TodaysSchedule({
   query,
   data,
   doses,
+  person,
   now,
 }: {
   query: Query
   data?: MedicationData
   doses?: Dose[]
+  person: PersonChoice
   now: Date
 }) {
   const { members } = useCurrentFamily()
   const today = dateKey(now)
-  const asNeeded = (data?.medications ?? []).filter((m) => m.asNeeded && isActiveMedication(m))
+  const asNeeded = (data?.medications ?? []).filter(
+    (m) => m.asNeeded && isActiveMedication(m) && (person === 'all' || m.memberId === person),
+  )
 
   return (
     <Card size="panel" className="min-w-0 flex-1 gap-5">

@@ -164,6 +164,62 @@
     }
   }
 
+  /* "Taken" (components/TakenCapsule.tsx), about 0.5s in all: the halves slide together (0-250ms),
+     squash as they meet (230-380ms), lines flash (250-430ms), then the text fades in (350-500ms).
+     They animate translate, scale and opacity, so they don't undo the elements' own transforms. */
+  --animate-capsule-left: capsule-left 0.25s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  --animate-capsule-right: capsule-right 0.25s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  --animate-capsule-squash: capsule-squash 0.15s ease-out 0.23s both;
+  --animate-capsule-lines: capsule-lines 0.18s ease-out 0.25s both;
+  --animate-taken-text: taken-text 0.15s ease-out 0.35s both;
+  @keyframes capsule-left {
+    from {
+      translate: -28px 0;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+  @keyframes capsule-right {
+    from {
+      translate: 28px 0;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+  @keyframes capsule-squash {
+    0%,
+    100% {
+      scale: 1 1;
+    }
+    50% {
+      scale: 1.1 0.85;
+    }
+  }
+  @keyframes capsule-lines {
+    0% {
+      opacity: 0;
+      scale: 0.4;
+    }
+    40% {
+      opacity: 1;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+  @keyframes taken-text {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
   /* Text shadow on large auth-screen headings */
   --text-shadow-glow: 0 4px 12px rgb(61 189 160 / 0.2);
 }

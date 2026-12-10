@@ -10,17 +10,24 @@ import type { CalendarColor } from '../../types/models'
 export default function PersonTag({
   name,
   color,
+  size = 'sm',
   className,
 }: {
   name: string
   color: CalendarColor
+  /** lg is for the large view, where text stays 20px or larger */
+  size?: 'sm' | 'lg'
   className?: string
 }) {
   const { shade, tint } = personColor(color)
   return (
     <span
       style={{ backgroundColor: tint, color: shade }}
-      className={cn('inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-eyebrow font-extrabold', className)}
+      className={cn(
+        'inline-flex w-fit shrink-0 items-center rounded-full font-extrabold',
+        size === 'sm' ? 'px-2.5 py-0.5 text-eyebrow' : 'px-4 py-1 text-title',
+        className,
+      )}
     >
       {name}
     </span>
