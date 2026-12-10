@@ -8,6 +8,7 @@ import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
+import PersonTag from '../components/ui/PersonTag'
 import { ErrorState, LoadingState } from '../components/ui/QueryState'
 import { dateKey } from '../lib/dates'
 import type { CalendarColor, Member } from '../types/models'
@@ -428,7 +429,7 @@ function DayDoseList({
             <time dateTime={dose.dueAt} className="text-eyebrow font-bold text-primary">
               {formatTime(dose.dueAt)}
             </time>
-            <span className="text-micro text-ink-subtle">{dose.member.firstName}</span>
+            <PersonTag name={dose.member.firstName} color={dose.member.calendarColor} />
           </div>
           <p className="text-caption text-ink">
             {[dose.medication.name, dose.medication.strength].filter(Boolean).join(' · ')}

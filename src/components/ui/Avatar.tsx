@@ -1,4 +1,6 @@
 import { cn } from '../../lib/cn'
+import { personColor } from '../../lib/personColor'
+import type { CalendarColor } from '../../types/models'
 
 type Tone =
   | 'mint'
@@ -40,25 +42,32 @@ const sizeClasses: Record<Size, string> = {
   profile: 'size-12 text-title',
 }
 
-/** A round avatar showing a family member's initials. */
+/**
+ * A round avatar showing someone's initials. Pass a family member's `color`
+ * (their calendar_color) to make it their "magnet": a solid darker shade of
+ * their color with white initials (AA-checked in lib/personColor.ts).
+ */
 export default function Avatar({
   initials,
   tone = 'mint',
+  color,
   size = 'md',
   className,
 }: {
   initials: string
   tone?: Tone
+  color?: CalendarColor
   size?: Size
   className?: string
 }) {
   return (
     <span
       aria-hidden="true"
+      style={color ? { backgroundColor: personColor(color).shade } : undefined}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-extrabold',
         sizeClasses[size],
-        toneClasses[tone],
+        color ? 'text-white shadow-[0_2px_4px_rgb(0_0_0/0.22)]' : toneClasses[tone],
         className,
       )}
     >

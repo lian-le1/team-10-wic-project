@@ -193,7 +193,7 @@ export default function MedicationInventoryPage() {
               ))}
               <Card tone="cornflower" size="sm" className="items-start gap-3 text-cornflower-700">
                 <Icon src={notebookPenIcon} />
-                <h2 className="text-label font-bold">Keep the whole picture.</h2>
+                <h2 className="font-sans text-label font-bold">Keep the whole picture.</h2>
                 <p className="text-caption leading-[1.7] font-semibold">
                   Record changes after confirming with your care team. Your saved information is not a treatment
                   recommendation.
@@ -273,7 +273,7 @@ function PersonMedications({
   return (
     <Card tone="soft" size="panel" className="gap-5">
       <div className="flex items-center gap-3">
-        <Avatar initials={initials(fullName(member))} size="person" />
+        <Avatar initials={initials(fullName(member))} color={member.calendarColor} size="person" />
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-bold text-ink">{fullName(member)}</h2>
           <p className="text-caption font-semibold text-ink-subtle">

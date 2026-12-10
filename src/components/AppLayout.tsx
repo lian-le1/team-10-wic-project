@@ -81,7 +81,7 @@ export default function AppLayout() {
             </p>
             {/* Notifications aren't built yet, so the bell is decorative for now. */}
             <Icon src={bellIcon} />
-            <Avatar initials={initials(fullName(currentMember))} tone="primary" size="xs" />
+            <Avatar initials={initials(fullName(currentMember))} color={currentMember.calendarColor} size="xs" />
           </div>
         </header>
 
@@ -175,7 +175,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           Help &amp; support
         </p>
         <div className="flex items-center gap-2.5">
-          <Avatar initials={initials(currentMemberName)} />
+          <Avatar initials={initials(currentMemberName)} color={currentMember.calendarColor} />
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-caption font-bold text-ink">{currentMemberName}</p>
             <p className="text-micro font-semibold text-ink-subtle">

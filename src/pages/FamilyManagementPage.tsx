@@ -269,7 +269,7 @@ function MemberCard({
   return (
     <Card tone="soft" size="sm" className="gap-4">
       <div className="flex items-center justify-between">
-        <Avatar initials={initials(name)} tone={checkedInAt ? 'mint' : 'quiet'} size="profile" />
+        <Avatar initials={initials(name)} color={member.calendarColor} size="profile" />
         {canManage && (
           <button
             type="button"

@@ -6,8 +6,10 @@
  * text-headline, shadow-card, …) instead of hard-coded values.
  */
 @theme {
-  /* Fonts: Nunito is loaded in index.html */
+  /* Fonts, loaded in index.html: Fraunces (600, 700) for page titles, section headings and big card
+     titles; Nunito for everything else (body text, labels, buttons, forms) */
   --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
 
   /* Colors: greens */
   --color-canvas: #f5faf7; /* page background */
@@ -145,6 +147,13 @@
 @layer base {
   body {
     @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  /* Page titles and section headings. Give big card titles (h3) font-display; small label-style
+     headings opt back into Nunito with font-sans. */
+  h1,
+  h2 {
+    @apply font-display;
   }
 
   @media (prefers-reduced-motion: no-preference) {

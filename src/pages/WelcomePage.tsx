@@ -472,7 +472,7 @@ function Features() {
                   <IconBadge shape="tile" tone={isBlue ? 'mint-strong' : 'mint'} className="size-13">
                     <Icon src={feature.icon} />
                   </IconBadge>
-                  <h3 className={cn('text-title font-extrabold', isBlue ? 'text-cornflower-700' : 'text-primary')}>
+                  <h3 className={cn('font-display text-title font-extrabold', isBlue ? 'text-cornflower-700' : 'text-primary')}>
                     {feature.title}
                   </h3>
                   <p className={cn('text-body font-semibold', isBlue ? 'text-cornflower-700' : 'text-primary')}>
@@ -505,7 +505,7 @@ function HowItWorks() {
               <IconBadge tone="primary" className="size-12 text-title font-extrabold">
                 {String(index + 1).padStart(2, '0')}
               </IconBadge>
-              <h3 className="text-title font-extrabold text-primary">{step.title}</h3>
+              <h3 className="font-display text-title font-extrabold text-primary">{step.title}</h3>
               <p className="text-body font-semibold text-primary">{step.body}</p>
             </li>
           ))}
@@ -521,7 +521,7 @@ function SharedOverview() {
       <Container className="flex flex-col gap-12 py-16 lg:flex-row lg:items-center lg:gap-20 lg:px-25 lg:py-22">
         <Card shadow="card" className="w-full gap-5 lg:flex-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-title font-extrabold text-ink">A little look at today</h3>
+            <h3 className="font-display text-title font-extrabold text-ink">A little look at today</h3>
             <Chip variant="tag">Morgan family</Chip>
           </div>
           <ul className="flex flex-col gap-5">

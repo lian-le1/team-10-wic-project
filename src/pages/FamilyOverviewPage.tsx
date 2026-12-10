@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
+import PersonTag from '../components/ui/PersonTag'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
 import TextAreaField from '../components/ui/TextAreaField'
 import { dateKey } from '../lib/dates'
@@ -95,7 +96,7 @@ export default function FamilyOverviewPage() {
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2.5">
           <h1 className="text-title-lg font-extrabold text-ink sm:text-headline-xs">
-            {greeting(now)}, {currentMember.firstName} <span aria-hidden="true">☀️</span>
+            {greeting(now)}, {currentMember.firstName}
           </h1>
           <p className="text-label leading-[1.6] font-semibold text-primary">
             A little overview of the people you care about.
@@ -248,7 +249,7 @@ function Waiting({ query, what }: { query: Query; what: string }) {
 function MetricLabel({ label, icon, className }: { label: string; icon: string; className: string }) {
   return (
     <div className="flex items-start justify-between">
-      <h2 className={cn('text-caption font-semibold', className)}>{label}</h2>
+      <h2 className={cn('font-sans text-caption font-semibold', className)}>{label}</h2>
       <Icon src={icon} />
     </div>
   )
@@ -294,7 +295,7 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
       {missed.length > 0 && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <h3 className="flex items-center gap-2 text-body-xl leading-normal font-extrabold text-danger-800">
+            <h3 className="flex items-center gap-2 font-display text-body-xl leading-normal font-extrabold text-danger-800">
               <MissedIcon />
               Missed doses
             </h3>
@@ -311,9 +312,8 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <p className="text-body-lg leading-normal font-bold text-ink">
-                      {member.firstName}'s {medication.name}
-                    </p>
+                    <PersonTag name={member.firstName} color={member.calendarColor} />
+                    <p className="text-body-lg leading-normal font-bold text-ink">{medication.name}</p>
                     <p className="text-body leading-normal font-bold text-danger-800">
                       Due {formatTime(dose.dueAt)} {dateKey(new Date(dose.dueAt)) === today ? 'today' : 'yesterday'}
                     </p>
@@ -341,7 +341,7 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
       {due.length > 0 && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <h3 className="text-body-xl leading-normal font-extrabold text-warn-800">Running low</h3>
+            <h3 className="font-display text-body-xl leading-normal font-extrabold text-warn-800">Running low</h3>
             <p className="text-body leading-normal font-semibold text-ink">
               {due.length === 1 ? 'This medication runs' : 'These medications run'} out within a week at the
               scheduled doses. Ask the pharmacy or care team about a refill.
@@ -354,9 +354,8 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-brand bg-warn-50 px-4 py-3.5"
               >
                 <div className="flex min-w-0 flex-col gap-1">
-                  <p className="text-body-lg leading-normal font-bold text-ink">
-                    {member.firstName}'s {medication.name}
-                  </p>
+                  <PersonTag name={member.firstName} color={member.calendarColor} />
+                  <p className="text-body-lg leading-normal font-bold text-ink">{medication.name}</p>
                   <p className="text-body leading-normal font-bold text-warn-800">{daysLeftText(daysLeft)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -388,7 +387,7 @@ function TodaysSchedule({
   doses?: Dose[]
   now: Date
 }) {
-  const { members, currentMember } = useCurrentFamily()
+  const { members } = useCurrentFamily()
   const today = dateKey(now)
   const asNeeded = (data?.medications ?? []).filter((m) => m.asNeeded && isActiveMedication(m))
 
@@ -420,7 +419,6 @@ function TodaysSchedule({
           </div>
           <ul>
             {doses.map((dose) => {
-              const isSelf = dose.member.id === currentMember.id
               return (
                 <li key={dose.id} className="flex items-center gap-3 border-b border-primary py-3.25 sm:gap-4">
                   <time
@@ -431,13 +429,13 @@ function TodaysSchedule({
                   </time>
                   {/* The first name is shown below, so the avatar can go on narrow screens to give the name room. */}
                   <span className="hidden sm:block">
-                    <Avatar initials={initials(fullName(dose.member))} tone={isSelf ? 'self' : 'mint'} size="sm" />
+                    <Avatar initials={initials(fullName(dose.member))} color={dose.member.calendarColor} size="sm" />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.25">
+                    <PersonTag name={dose.member.firstName} color={dose.member.calendarColor} />
                     <p className="text-label font-bold text-ink">
                       {[dose.medication.name, dose.medication.strength].filter(Boolean).join(' · ')}
                     </p>
-                    <p className="text-caption font-semibold text-ink-subtle">{dose.member.firstName}</p>
                     {dose.status === 'taken' && (
                       <p className="text-micro font-semibold text-primary">{takenText(dose, members, today)}</p>
                     )}
@@ -504,8 +502,9 @@ function UpcomingMedications({ query, doses, now }: { query: Query; doses?: Dose
                     <p className="font-bold">
                       {formatTime(dose.dueAt)} · {whenLabel(new Date(dose.dueAt), now)}
                     </p>
-                    <p className="font-semibold">
-                      {dose.member.firstName} · {dose.medication.name}
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      <PersonTag name={dose.member.firstName} color={dose.member.calendarColor} />
+                      {dose.medication.name}
                     </p>
                   </div>
                 </li>
@@ -548,10 +547,14 @@ function FamilyCheckIns({ query, checkIns }: { query: Query; checkIns?: CheckIn[
                 if (!member) return null
                 return (
                   <li key={checkIn.id} className="flex items-start gap-2.5 text-caption">
-                    <Avatar initials={initials(fullName(member))} size="xs" />
+                    <Avatar initials={initials(fullName(member))} color={member.calendarColor} size="xs" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-                      <p className="font-bold text-ink">
-                        {member.id === currentMember.id ? 'You' : member.firstName} · {formatTime(checkIn.sentAt)}
+                      <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
+                        <PersonTag
+                          name={member.id === currentMember.id ? 'You' : member.firstName}
+                          color={member.calendarColor}
+                        />
+                        {formatTime(checkIn.sentAt)}
                       </p>
                       <p className="leading-normal font-semibold wrap-break-word text-ink-soft">"{checkIn.message}"</p>
                     </div>
