@@ -1,13 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import briefcaseMedicalIcon from '../assets/icons/briefcase-medical.svg'
-import chevronUpIcon from '../assets/icons/chevron-up-cornflower.svg'
-import clockIcon from '../assets/icons/clock-cornflower.svg'
-import heartCornflowerIcon from '../assets/icons/heart-cornflower.svg'
 import heartIcon from '../assets/icons/heart.svg'
-import menuIcon from '../assets/icons/menu-cornflower.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart-white.svg'
-import pillIcon from '../assets/icons/pill-sm.svg'
 import DoseSections from '../components/DoseSections'
 import LargeView from '../components/LargeView'
 import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
@@ -56,21 +50,6 @@ function greeting(date: Date) {
   return 'Good evening'
 }
 
-/** "In 1 hr 30 min" when it's soon, otherwise a friendly part of the day. */
-function whenLabel(dueAt: Date, from: Date) {
-  const minutes = Math.round((dueAt.getTime() - from.getTime()) / 60000)
-  if (minutes < 1) return 'Now'
-  if (minutes < 180) {
-    const hours = Math.floor(minutes / 60)
-    const rest = minutes % 60
-    return `In ${hours ? `${hours} hr ` : ''}${rest ? `${rest} min` : ''}`.trim()
-  }
-  const hour = dueAt.getHours()
-  if (hour < 17) return 'This afternoon'
-  if (hour < 20) return 'This evening'
-  return 'Tonight'
-}
-
 /** Today's doses with their medication and person, in time order. */
 function dosesToday(data: MedicationData, members: Member[], now: Date) {
   return dosesOn(data, now, now).flatMap((dose) => {
@@ -94,11 +73,7 @@ export default function FamilyOverviewPage() {
   const [person, choosePerson] = useChosenPerson(family.id, members)
 
   const doses = medications.data && dosesToday(medications.data, members, now)
-  const takenCount = doses?.filter((dose) => dose.status === 'taken').length ?? 0
-  const activeCount = medications.data?.medications.filter(isActiveMedication).length
-  const checkIns = activity.data?.checkIns
-  const checkedInCount = checkIns && new Set(checkIns.map((c) => c.memberId)).size
-  // The person buttons narrow the progress, schedule and upcoming doses to one person
+  // The person buttons narrow Today's progress and doses to one person
   const shownDoses = person === 'all' ? doses : doses?.filter((dose) => dose.member.id === person)
 
   if (largeView) {
@@ -106,13 +81,13 @@ export default function FamilyOverviewPage() {
   }
 
   return (
-    <div className="flex flex-col gap-7 px-5 py-8 md:p-10">
+    <div className="flex flex-col gap-10 px-5 py-8 md:p-10">
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2.5">
           <h1 className="text-title-lg font-extrabold text-ink sm:text-headline-xs">
             {greeting(now)}, {currentMember.firstName}
           </h1>
-          <p className="text-label leading-[1.6] font-semibold text-primary">
+          <p className="text-body-lg leading-[1.6] font-semibold text-primary">
             A little overview of the people you care about.
           </p>
         </div>
@@ -142,64 +117,25 @@ export default function FamilyOverviewPage() {
         {sent && 'Your check-in was shared with your family.'}
       </p>
 
-      <section aria-label="Today at a glance" className="grid gap-5 md:grid-cols-3">
-        <Card tone="mint" size="sm" className="gap-4">
-          <MetricLabel label="Today's doses" icon={pillIcon} className="text-ink-soft" />
-          <MetricValue value={doses ? `${takenCount} of ${doses.length}` : '–'} caption="taken today" />
-          <div
-            role="progressbar"
-            aria-label="Doses taken today"
-            aria-valuemin={0}
-            aria-valuemax={doses?.length ?? 0}
-            aria-valuenow={takenCount}
-            className="h-1.5 w-full overflow-hidden rounded-segment bg-mint-300"
-          >
-            <div
-              className="h-full rounded-segment bg-primary"
-              style={{ width: doses?.length ? `${(takenCount / doses.length) * 100}%` : 0 }}
-            />
-          </div>
-          <SectionLink to="/calendar">Open calendar ↗</SectionLink>
-        </Card>
-        <Card tone="cornflower" size="sm" className="gap-4">
-          <MetricLabel label="Family check-ins" icon={heartCornflowerIcon} className="text-cornflower-700" />
-          <MetricValue
-            value={checkedInCount === undefined ? '–' : `${checkedInCount} of ${members.length}`}
-            caption="checked in today"
-            className="text-cornflower-700"
-          />
-          <SectionLink to="/manage">See your family ↗</SectionLink>
-        </Card>
-        <Card tone="surface" size="sm" className="gap-4">
-          <MetricLabel label="Active medications" icon={briefcaseMedicalIcon} className="text-primary" />
-          <MetricValue value={activeCount === undefined ? '–' : String(activeCount)} caption="across your family" />
-          <SectionLink to="/medications?member=all">Open inventory ↗</SectionLink>
-        </Card>
-      </section>
-
       {medications.data && <NeedsAttention data={medications.data} now={now} />}
 
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <PersonPicker members={members} value={person} onChange={choosePerson} />
-        <LargeViewSwitch />
-      </div>
+      <TodaySection
+        query={medications}
+        data={medications.data}
+        doses={shownDoses}
+        person={person}
+        onChoose={choosePerson}
+        now={now}
+      />
 
-      <TodaysProgress query={medications} doses={shownDoses} />
-
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <TodaysSchedule query={medications} data={medications.data} doses={shownDoses} person={person} now={now} />
-        <div className="flex flex-col gap-5 xl:w-85 xl:shrink-0">
-          <UpcomingMedications query={medications} doses={shownDoses} now={now} />
-          <FamilyCheckIns
-            query={activity}
-            checkIns={checkIns}
-            onWrite={() => {
-              setSent(false)
-              setWriting(true)
-            }}
-          />
-        </div>
-      </div>
+      <FamilyCheckIns
+        query={activity}
+        checkIns={activity.data?.checkIns}
+        onWrite={() => {
+          setSent(false)
+          setWriting(true)
+        }}
+      />
 
       <p className="text-micro leading-normal font-semibold text-primary">
         CareCapsule does not provide medical advice. Contact your care team with medication questions.
@@ -292,25 +228,7 @@ function Waiting({ query, what }: { query: Query; what: string }) {
   )
 }
 
-function MetricLabel({ label, icon, className }: { label: string; icon: string; className: string }) {
-  return (
-    <div className="flex items-start justify-between">
-      <h2 className={cn('font-sans text-caption font-semibold', className)}>{label}</h2>
-      <Icon src={icon} />
-    </div>
-  )
-}
-
-function MetricValue({ value, caption, className }: { value: string; caption: string; className?: string }) {
-  return (
-    <p className={cn('flex items-baseline gap-2.5', className ?? 'text-ink')}>
-      <span className="text-metric font-extrabold">{value}</span>
-      <span className={cn('text-caption font-semibold', !className && 'text-ink-soft')}>{caption}</span>
-    </p>
-  )
-}
-
-/** Missed doses and medications running low. Shown only when there's something to act on. */
+/** Missed doses and medications running low; one calm line when there's nothing to act on. */
 function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
   const { members } = useCurrentFamily()
   // Doses marked here stay listed as "Taken late", so the button doesn't just vanish
@@ -324,7 +242,17 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
     .filter((dose) => dose.status === 'missed' || justTaken.includes(dose.id))
     .flatMap((dose) => withMember({ dose, medication: data.medications.find((m) => m.id === dose.medicationId)! }))
   const due = refillsDueSoon(data).flatMap(withMember)
-  if (missed.length === 0 && due.length === 0) return null
+  if (missed.length === 0 && due.length === 0) {
+    return (
+      <p className="flex items-center gap-3 rounded-tile bg-mint-50 px-5 py-4 text-body-lg font-bold text-primary-deep">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0">
+          <circle cx="12" cy="12" r="12" className="fill-primary-deep" />
+          <path d="M7 12.5l3.5 3.5L17 9" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+        Everyone's on track today.
+      </p>
+    )
+  }
 
   return (
     <section
@@ -422,167 +350,102 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
   )
 }
 
-function TodaysSchedule({
+/**
+ * Today's doses: the person buttons and Large view switch, then the capsule progress row with
+ * "N of M taken" as the header, then the Morning, Afternoon and Evening sections.
+ */
+function TodaySection({
   query,
   data,
   doses,
   person,
+  onChoose,
   now,
 }: {
   query: Query
   data?: MedicationData
   doses?: Dose[]
   person: PersonChoice
+  onChoose: (id: PersonChoice) => void
   now: Date
 }) {
   const { members } = useCurrentFamily()
   const today = dateKey(now)
+  const chosen = members.find((m) => m.id === person)
   const asNeeded = (data?.medications ?? []).filter(
     (m) => m.asNeeded && isActiveMedication(m) && (person === 'all' || m.memberId === person),
   )
+  const summary = doses ? `${doses.filter((dose) => dose.status === 'taken').length} of ${doses.length} taken` : ''
 
   return (
-    <Card size="panel" className="min-w-0 flex-1 gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1.25">
-          <h2 className="text-title font-extrabold text-ink">Today's schedule</h2>
-          <p className="text-caption font-semibold text-ink-subtle">
-            {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-            {doses && ` · ${doses.length} scheduled ${doses.length === 1 ? 'dose' : 'doses'}`}
-          </p>
-        </div>
-        <Link to="/calendar" className={linkClasses}>
-          View calendar ↗
-        </Link>
+    <Card size="panel" className="gap-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-title-lg font-extrabold text-ink">Today</h2>
+        <p className="text-base font-semibold text-ink-soft">
+          {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <PersonPicker members={members} value={person} onChange={onChoose} />
+        <LargeViewSwitch />
       </div>
 
       {!doses ? (
-        <Waiting query={query} what="today's schedule" />
+        <Waiting query={query} what="today's doses" />
       ) : doses.length === 0 ? (
-        <EmptyState>No doses are scheduled for today.</EmptyState>
+        <EmptyState>No doses are scheduled for {chosen ? chosen.firstName : 'anyone'} today.</EmptyState>
       ) : (
-        <DoseSections
-          doses={doses.map((dose) => ({ dose, medication: dose.medication, member: dose.member }))}
-          members={members}
-          day={today}
-        />
+        <>
+          <div className="flex flex-col gap-3 rounded-tile bg-mint-50 p-5">
+            <div role="group" aria-label={summary} className="flex flex-wrap items-start gap-2">
+              {doses.map((dose) =>
+                dose.status === 'missed' ? (
+                  <span key={dose.id} className="flex flex-col items-center gap-1">
+                    <Capsule variant="missed" className="w-9" />
+                    <span className="text-base font-extrabold text-danger-800">Missed</span>
+                  </span>
+                ) : (
+                  <Capsule key={dose.id} variant={dose.status === 'taken' ? 'taken' : 'upcoming'} className="w-9" />
+                ),
+              )}
+            </div>
+            <p aria-hidden="true" className="text-title-lg font-extrabold text-ink">
+              {summary}
+            </p>
+          </div>
+          <DoseSections
+            doses={doses.map((dose) => ({ dose, medication: dose.medication, member: dose.member }))}
+            members={members}
+            day={today}
+          />
+        </>
       )}
 
       {asNeeded.map((medication) => {
         const member = members.find((m) => m.id === medication.memberId)
         return (
-          <p key={medication.id} className="text-caption leading-normal font-semibold text-ink-subtle">
+          <p key={medication.id} className="text-base leading-normal font-semibold text-ink-soft">
             {member?.firstName}'s {medication.name} is listed as needed and has no scheduled time.
           </p>
         )
       })}
+
+      <SectionLink to="/calendar">Open the family calendar ↗</SectionLink>
     </Card>
   )
 }
 
-/** Each person's day as a row of capsules, one per scheduled dose, with "2 of 6 taken" under it. */
-function TodaysProgress({ query, doses }: { query: Query; doses?: Dose[] }) {
-  const { members } = useCurrentFamily()
-  const people = members.flatMap((member) => {
-    const own = doses?.filter((dose) => dose.member.id === member.id) ?? []
-    return own.length ? [{ member, doses: own }] : []
-  })
+/** How many check-ins show before "See all" */
+const LATEST_CHECK_INS = 3
 
-  return (
-    <Card size="panel" className="gap-6">
-      <h2 className="text-title font-extrabold text-ink">Today's progress</h2>
-      {!doses ? (
-        <Waiting query={query} what="today's progress" />
-      ) : people.length === 0 ? (
-        <EmptyState>No doses are scheduled for today.</EmptyState>
-      ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {people.map(({ member, doses: own }) => {
-            const summary = `${own.filter((dose) => dose.status === 'taken').length} of ${own.length} taken`
-            return (
-              <li key={member.id} className="flex flex-col gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Avatar initials={initials(fullName(member))} color={member.calendarColor} size="xs" />
-                  <PersonTag name={member.firstName} color={member.calendarColor} />
-                </div>
-                <div role="group" aria-label={summary} className="flex flex-wrap items-start gap-2">
-                  {own.map((dose) =>
-                    dose.status === 'missed' ? (
-                      <span key={dose.id} className="flex flex-col items-center gap-1">
-                        <Capsule variant="missed" className="w-9" />
-                        <span className="text-micro font-extrabold text-danger-800">Missed</span>
-                      </span>
-                    ) : (
-                      <Capsule key={dose.id} variant={dose.status === 'taken' ? 'taken' : 'upcoming'} className="w-9" />
-                    ),
-                  )}
-                </div>
-                <p aria-hidden="true" className="text-title font-extrabold text-ink">
-                  {summary}
-                </p>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </Card>
-  )
-}
-
-function UpcomingMedications({ query, doses, now }: { query: Query; doses?: Dose[]; now: Date }) {
-  const [open, setOpen] = useState(true)
-  const upcoming = doses?.filter((dose) => dose.status === 'upcoming')
-
-  return (
-    <Card tone="cornflower" size="panel" className="gap-5">
-      <h2>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="upcoming-medications"
-          onClick={() => setOpen((value) => !value)}
-          className="flex w-full items-center gap-2.5 rounded-sm text-left text-body-lg leading-normal font-extrabold text-cornflower-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cornflower-500"
-        >
-          <Icon src={menuIcon} />
-          <span className="flex-1">Upcoming medications</span>
-          <Icon src={chevronUpIcon} className={cn('transition-transform', !open && 'rotate-180')} />
-        </button>
-      </h2>
-      {open && (
-        <div id="upcoming-medications" className="flex flex-col gap-5">
-          {!upcoming ? (
-            <Waiting query={query} what="upcoming doses" />
-          ) : upcoming.length === 0 ? (
-            <p className="text-caption font-semibold text-cornflower-700">No more doses scheduled today.</p>
-          ) : (
-            <ul className="flex flex-col gap-5">
-              {upcoming.map((dose) => (
-                <li key={dose.id} className="flex items-start gap-3 text-caption text-cornflower-700">
-                  <Icon src={clockIcon} />
-                  <div className="flex flex-col gap-1.25">
-                    <p className="font-bold">
-                      {formatTime(dose.dueAt)} · {whenLabel(new Date(dose.dueAt), now)}
-                    </p>
-                    <p className="flex flex-wrap items-center gap-2 font-semibold">
-                      <PersonTag name={dose.member.firstName} color={dose.member.calendarColor} />
-                      {dose.medication.name}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <SectionLink to="/calendar">View calendar ↗</SectionLink>
-        </div>
-      )}
-    </Card>
-  )
-}
-
-/** Today's check-ins as a message feed, newest first. `onWrite` opens the check-in form. */
+/** Today's check-ins as a message feed, newest first: the latest 3, then "See all". `onWrite` opens the check-in form. */
 function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?: CheckIn[]; onWrite: () => void }) {
   const { members, currentMember, withoutLogin } = useCurrentFamily()
   const [nudged, setNudged] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const newestFirst = [...(checkIns ?? [])].sort((a, b) => b.sentAt.localeCompare(a.sentAt))
+  const shown = showAll ? newestFirst : newestFirst.slice(0, LATEST_CHECK_INS)
   const checkedIn = new Set(checkIns?.map((c) => c.memberId))
   // People without a login can't check in, and you don't nudge yourself
   const waitingOn = members.filter(
@@ -592,7 +455,7 @@ function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?:
   return (
     <Card size="panel" className="gap-5">
       <div className="flex items-start justify-between">
-        <h2 className="text-body-xl leading-normal font-extrabold text-ink">Family check-ins</h2>
+        <h2 className="text-title-lg font-extrabold text-ink">Family check-ins</h2>
         <Icon src={heartIcon} />
       </div>
 
@@ -614,10 +477,8 @@ function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?:
               Let the family know how things are going. A short "all good" goes a long way.
             </EmptyScreen>
           ) : (
-            <ul className="flex flex-col gap-4">
-              {[...checkIns]
-                .sort((a, b) => b.sentAt.localeCompare(a.sentAt))
-                .map((checkIn) => {
+            <ul id="check-in-feed" className="flex max-w-3xl flex-col gap-4">
+              {shown.map((checkIn) => {
                   const member = members.find((m) => m.id === checkIn.memberId)
                   if (!member) return null
                   // Name and time in their color's shade on its tint, message in ink: both pass AA
@@ -642,6 +503,17 @@ function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?:
                   )
                 })}
             </ul>
+          )}
+          {newestFirst.length > LATEST_CHECK_INS && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              aria-controls="check-in-feed"
+              onClick={() => setShowAll((value) => !value)}
+              className="self-start rounded-sm text-base font-bold text-primary-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {showAll ? 'Show the latest 3' : `See all ${newestFirst.length} check-ins`}
+            </button>
           )}
           {waitingOn.map((member) => (
             <button

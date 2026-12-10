@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import checkIcon from '../assets/icons/check-white.svg'
 import copyIcon from '../assets/icons/copy-cornflower.svg'
 import ellipsisIcon from '../assets/icons/ellipsis.svg'
@@ -30,6 +30,9 @@ import { initials } from '../lib/initials'
 
 type Tab = 'members' | 'requests' | 'settings'
 
+/** The "Add someone" panel: closed, asking whether they'll use the app, or showing one of the two forms */
+type AddStep = 'closed' | 'ask' | 'invite' | 'no-login'
+
 /** Accepts, declines, changes or removes someone, then shows `done` or why it was refused. */
 type Act = (change: MemberChange, done: string) => void
 
@@ -60,7 +63,7 @@ export default function FamilyManagementPage() {
   const invitation = useSendInvitation()
   const [done, setDone] = useState('')
   const [tab, setTab] = useState<Tab>('members')
-  const inviteEmailRef = useRef<HTMLInputElement>(null)
+  const [addStep, setAddStep] = useState<AddStep>('closed')
 
   // Someone demoted while on the requests tab drops back to the members
   const activeTab = tab === 'requests' && !isCoordinator ? 'members' : tab
@@ -74,9 +77,10 @@ export default function FamilyManagementPage() {
   // The forms show their own errors, unless losing the coordinator role has removed them
   const refusal = change.error ?? (isCoordinator ? null : (addMember.error ?? invitation.error))
 
-  const goToInvite = () => {
-    inviteEmailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    inviteEmailRef.current?.focus({ preventScroll: true })
+  const openAdd = (step: AddStep) => {
+    addMember.reset()
+    invitation.reset()
+    setAddStep(step)
   }
 
   const tabs: { value: Tab; label: string; count?: number }[] = [
@@ -96,11 +100,26 @@ export default function FamilyManagementPage() {
           </p>
         </div>
         {isCoordinator && activeTab !== 'settings' && (
-          <Button size="md" icon={<Icon src={userPlusIcon} />} onClick={goToInvite}>
-            Invite a member
+          <Button
+            size="md"
+            icon={<Icon src={userPlusIcon} />}
+            aria-expanded={addStep !== 'closed'}
+            onClick={() => openAdd(addStep === 'closed' ? 'ask' : 'closed')}
+          >
+            Add someone
           </Button>
         )}
       </div>
+
+      {isCoordinator && addStep !== 'closed' && (
+        <AddSomeone
+          step={addStep}
+          onStep={setAddStep}
+          onClose={() => setAddStep('closed')}
+          addMember={addMember}
+          invitation={invitation}
+        />
+      )}
 
       <div role="tablist" aria-label="Family management" className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {tabs.map((item) => {
@@ -177,7 +196,7 @@ export default function FamilyManagementPage() {
                   headingLevel={2}
                   action={
                     isCoordinator && (
-                      <Button size="xl" onClick={goToInvite}>
+                      <Button size="xl" onClick={() => openAdd('invite')}>
                         Invite a family member
                       </Button>
                     )
@@ -213,7 +232,6 @@ export default function FamilyManagementPage() {
                     )}
                   </Card>
                 ))}
-              {isCoordinator && activeTab === 'members' && <AddMemberForm addMember={addMember} />}
               <Card tone="mint" size="panel" className="gap-5">
                 <div className="flex items-start gap-3">
                   <Icon src={shieldCheckIcon} />
@@ -228,8 +246,7 @@ export default function FamilyManagementPage() {
               </Card>
             </div>
             <Card tone="cornflower" size="panel" className="gap-5 xl:w-105 xl:shrink-0">
-              {isCoordinator && <InviteForm invitation={invitation} emailRef={inviteEmailRef} />}
-              <FamilyCode code={family.inviteCode} heading={isCoordinator ? 'OR SHARE YOUR FAMILY CODE' : 'FAMILY CODE'} />
+              <FamilyCode code={family.inviteCode} heading={isCoordinator ? 'SHARE YOUR FAMILY CODE' : 'FAMILY CODE'} />
               <p className="text-micro leading-[1.6] font-semibold text-cornflower-700">
                 People who use the code still need a coordinator's approval before joining.
               </p>
@@ -422,6 +439,74 @@ function JoinRequests({ requests, busy, act }: { requests: PendingJoinRequest[];
   )
 }
 
+/** One "Add someone" flow: first "Will they use CareCapsule themselves?", then the invitation or no-login form. */
+function AddSomeone({
+  step,
+  onStep,
+  onClose,
+  addMember,
+  invitation,
+}: {
+  step: Exclude<AddStep, 'closed'>
+  onStep: (step: AddStep) => void
+  onClose: () => void
+  addMember: ReturnType<typeof useAddMember>
+  invitation: ReturnType<typeof useSendInvitation>
+}) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Opening the panel moves focus to it; picking an answer then focuses that form's first field
+  useEffect(() => {
+    if (step === 'ask') headingRef.current?.focus()
+  }, [step])
+
+  const choices: { value: 'invite' | 'no-login'; label: string }[] = [
+    { value: 'invite', label: 'Yes: send an invitation' },
+    { value: 'no-login', label: 'No: add them without a login' },
+  ]
+
+  return (
+    <Card tone="soft" size="panel" className="gap-6">
+      <div className="flex items-start justify-between gap-4">
+        <h2 ref={headingRef} tabIndex={-1} className="text-title-lg font-extrabold text-ink focus:outline-none">
+          Add someone
+        </h2>
+        <Button variant="quiet" size="sm" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+      <div className="flex flex-col gap-3">
+        <p id="add-someone-question" className="text-body-lg font-bold text-ink">
+          Will they use CareCapsule themselves?
+        </p>
+        <div role="radiogroup" aria-labelledby="add-someone-question" className="flex flex-wrap gap-3">
+          {choices.map((choice) => {
+            const checked = step === choice.value
+            return (
+              <button
+                key={choice.value}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                onClick={() => onStep(choice.value)}
+                className={cn(
+                  'min-h-14 rounded-full border-3 px-6 text-body-lg font-extrabold transition focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary',
+                  checked
+                    ? 'border-primary-deep bg-primary-deep text-white'
+                    : 'border-primary bg-white text-primary-deep hover:bg-mint-50',
+                )}
+              >
+                {choice.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      {step === 'invite' && <InviteForm invitation={invitation} />}
+      {step === 'no-login' && <AddMemberForm addMember={addMember} />}
+    </Card>
+  )
+}
+
 function AddMemberForm({ addMember }: { addMember: ReturnType<typeof useAddMember> }) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -434,16 +519,13 @@ function AddMemberForm({ addMember }: { addMember: ReturnType<typeof useAddMembe
   }
 
   return (
-    <Card tone="soft" size="panel" className="gap-5">
-      <div className="flex flex-col gap-2.25">
-        <h2 className="text-title font-extrabold text-ink">Add someone without a login</h2>
-        <p className="text-caption leading-[1.6] font-semibold text-ink-subtle">
-          For a loved one who won't use the app, such as a parent. Your family can keep their medications for them.
-        </p>
-      </div>
+    <div className="flex flex-col gap-5">
+      <p className="text-base leading-[1.6] font-semibold text-ink-soft">
+        For a loved one who won't use the app, such as a parent. Your family can keep their medications for them.
+      </p>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-4">
-          <TextField label="First name" name="firstName" autoComplete="off" required />
+          <TextField label="First name" name="firstName" autoComplete="off" required autoFocus />
           <TextField label="Last name (optional)" name="lastName" autoComplete="off" />
           <TextField
             label="Relationship (optional)"
@@ -467,17 +549,11 @@ function AddMemberForm({ addMember }: { addMember: ReturnType<typeof useAddMembe
           {addMember.isSuccess && `${addMember.variables.firstName} was added to the family.`}
         </p>
       </form>
-    </Card>
+    </div>
   )
 }
 
-function InviteForm({
-  invitation,
-  emailRef,
-}: {
-  invitation: ReturnType<typeof useSendInvitation>
-  emailRef: RefObject<HTMLInputElement | null>
-}) {
+function InviteForm({ invitation }: { invitation: ReturnType<typeof useSendInvitation> }) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
@@ -487,16 +563,14 @@ function InviteForm({
   }
 
   return (
-    <>
-      <div className="flex flex-col gap-2.25 text-cornflower-700">
-        <h2 className="text-title font-extrabold">Add someone to your circle</h2>
-        <p className="text-caption leading-[1.6] font-semibold">Record an invitation for a loved one.</p>
-      </div>
+    <div className="flex flex-col gap-5">
+      <p className="text-base leading-[1.6] font-semibold text-ink-soft">
+        Record an invitation, then share your family code with them so they can ask to join.
+      </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <TextField
-          ref={emailRef}
-          tone="cornflower"
+          autoFocus
           label="Email address"
           name="email"
           type="email"
@@ -505,24 +579,23 @@ function InviteForm({
           placeholder="noah.turner@example.com"
           onChange={() => invitation.reset()}
         />
-        <SelectField tone="cornflower" label="Invite as" name="role" defaultValue="member" options={roleOptions} />
+        <SelectField label="Invite as" name="role" defaultValue="member" options={roleOptions} />
         <Button
           type="submit"
-          variant="cornflower"
           size="md"
           icon={<Icon src={mailIcon} />}
           disabled={invitation.isPending}
-          className="w-full"
+          className="self-start"
         >
           {invitation.isPending ? 'Saving…' : 'Send invitation'}
         </Button>
         {invitation.isError && <ErrorState message={refusalMessage(invitation.error)} className="-mt-2" />}
-        <p role="status" className="-mt-2 text-eyebrow font-semibold text-cornflower-700 empty:hidden">
+        <p role="status" className="-mt-2 text-base font-semibold text-primary-deep empty:hidden">
           {invitation.isSuccess &&
             `Invitation saved for ${invitation.variables.email}. No email is sent yet, so share your family code with them yourself.`}
         </p>
       </form>
-    </>
+    </div>
   )
 }
 

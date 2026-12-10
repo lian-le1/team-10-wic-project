@@ -18,6 +18,7 @@ import { Button, ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import FilterPills from '../components/ui/FilterPills'
+import Disclosure from '../components/ui/Disclosure'
 import EmptyScreen from '../components/ui/EmptyScreen'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
@@ -64,6 +65,9 @@ const formatDate = (
 ) => new Date(`${day}T00:00:00`).toLocaleDateString('en-US', options)
 
 /** `doses` are this medication's doses today. */
+/** "Health notes · 2", or just the title when there are none */
+const countedTitle = (title: string, count: number) => (count ? `${title} · ${count}` : title)
+
 function todaysStatus(medication: Medication, doses: ScheduledDose[]) {
   if (medication.asNeeded) return 'As needed · No fixed time'
   if (doses.length === 0) return 'Not scheduled today'
@@ -116,6 +120,8 @@ export default function MedicationInventoryPage() {
       : medications.find((m) => filter === 'all' || m.memberId === filter)
   // Whose notes and care team to show, even before they have a medication
   const person = members.find((m) => m.id === (selected?.memberId ?? filter))
+  const personNotes = (person && data?.healthNotes.filter((n) => n.memberId === person.id)) || []
+  const personContacts = (person && data?.careContacts.filter((c) => c.memberIds.includes(person.id))) || []
 
   const show = (member: Filter, medicationId?: string) => {
     remove.reset()
@@ -233,17 +239,25 @@ export default function MedicationInventoryPage() {
                 </Card>
               )}
               {person && (
-                <div className="grid gap-5 md:grid-cols-2">
-                  <ConcernsCard
-                    // A half-written concern must not carry over to another person or medication
-                    key={`${person.id}-${selected?.id}`}
-                    member={person}
-                    medication={selected}
-                    medications={medications}
-                    notes={data.healthNotes.filter((n) => n.memberId === person.id)}
-                  />
-                  <CareTeamCard member={person} contacts={data.careContacts} />
-                </div>
+                <>
+                  <Card tone="soft" size="panel">
+                    <Disclosure title={countedTitle('Health notes', personNotes.length)} headingLevel={2}>
+                      <ConcernsPanel
+                        // A half-written concern must not carry over to another person or medication
+                        key={`${person.id}-${selected?.id}`}
+                        member={person}
+                        medication={selected}
+                        medications={medications}
+                        notes={personNotes}
+                      />
+                    </Disclosure>
+                  </Card>
+                  <Card tone="soft" size="panel">
+                    <Disclosure title={countedTitle('Care team', personContacts.length)} headingLevel={2}>
+                      <CareTeamPanel member={person} contacts={personContacts} />
+                    </Disclosure>
+                  </Card>
+                </>
               )}
             </div>
           </div>
@@ -284,14 +298,6 @@ function PersonMedications({
           </p>
         </div>
       </div>
-      <ButtonLink
-        href={`/medications/summary/${member.id}`}
-        variant="outline"
-        size="sm"
-        aria-label={`Doctor-visit summary for ${fullName(member)}`}
-      >
-        Doctor-visit summary
-      </ButtonLink>
       <ul className="flex flex-col gap-5">
         {list.map((medication) => {
           const isSelected = medication.id === selectedId
@@ -368,8 +374,13 @@ function MedicationDetails({
   const [confirming, setConfirming] = useState(false)
   const { lastReviewed } = medication
 
-  const properties = [
-    { label: 'RECORDED SCHEDULE', value: scheduleLabel(data, medication) },
+  // Always visible: dose and schedule (supply and today's doses follow below)
+  const keyProperties = [
+    { label: 'DOSE', value: medication.dose || 'Not recorded' },
+    { label: 'SCHEDULE', value: scheduleLabel(data, medication) },
+  ]
+  // Under "All details"
+  const otherProperties = [
     { label: 'RECORDED LABEL', value: medication.label || 'Not recorded' },
     { label: "TODAY'S STATUS", value: todaysStatus(medication, doses) },
     { label: 'START DATE', value: formatDate(medication.startDate) },
@@ -387,11 +398,10 @@ function MedicationDetails({
         ? `${formatDate(lastReviewed.on)}${reviewerName ? ` by ${reviewerName}` : ''}`
         : 'Not recorded',
     },
-    { label: 'DOSE', value: medication.dose },
     { label: 'ROUTE', value: medication.route },
     { label: 'FREQUENCY', value: medication.frequency },
     { label: 'NOTES', value: medication.notes },
-  ].filter((property) => property.value)
+  ].filter((property): property is { label: string; value: string } => Boolean(property.value))
 
   return (
     <Card tone="soft" size="panel" className="gap-5" aria-live="polite">
@@ -417,18 +427,15 @@ function MedicationDetails({
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
-        {properties.map((property) => (
-          <div key={property.label} className="flex flex-col gap-1.75">
-            <dt className="text-tiny font-extrabold text-ink-subtle">{property.label}</dt>
-            <dd className="text-label font-semibold text-ink">{property.value}</dd>
-          </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
+        {keyProperties.map((property) => (
+          <PropertyItem key={property.label} {...property} />
         ))}
       </dl>
 
       {missedYesterday.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-tiny font-extrabold text-ink-subtle">MISSED YESTERDAY</h3>
+          <h3 className="text-base font-extrabold text-ink-soft">MISSED YESTERDAY</h3>
           <ul className="flex flex-col gap-3">
             {missedYesterday.map((dose) => (
               <DoseRow
@@ -447,7 +454,7 @@ function MedicationDetails({
 
       {doses.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-tiny font-extrabold text-ink-subtle">TODAY'S DOSES</h3>
+          <h3 className="text-base font-extrabold text-ink-soft">TODAY'S DOSES</h3>
           <DoseSections
             doses={doses.map((dose) => ({ dose, medication, member }))}
             members={members}
@@ -476,36 +483,67 @@ function MedicationDetails({
         </div>
       )}
 
-      <CalendarExport data={data} medication={medication} member={member} />
-
       <SupplyRow medication={medication} estimate={refillEstimate(data, medication)} />
 
-      <p className="text-micro leading-normal font-semibold text-ink-faint">
+      <div className="border-t border-mint-200 pt-5">
+        <Disclosure title="All details" headingLevel={3}>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
+            {otherProperties.map((property) => (
+              <PropertyItem key={property.label} {...property} />
+            ))}
+          </dl>
+        </Disclosure>
+      </div>
+
+      <p className="text-base leading-normal font-semibold text-ink-soft">
         Confirm the label and plan with your pharmacist.
       </p>
 
-      {currentMember.role === 'coordinator' &&
-        (confirming ? (
-          <div className="flex flex-col gap-3 border-t border-mint-200 pt-4">
-            <p className="text-caption leading-normal font-semibold text-ink">
-              Delete {medication.name} for {member.firstName}? Its schedule and dose history are permanently deleted.
-              Saved concerns are kept. This can't be undone.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={deleting} onClick={onDelete}>
-                {deleting ? 'Deleting…' : 'Yes, delete'}
+      <Disclosure title="More options" look="button">
+        <div className="flex flex-col gap-5">
+          <CalendarExport data={data} medication={medication} member={member} />
+          <ButtonLink
+            href={`/medications/summary/${member.id}`}
+            variant="outline"
+            size="xl"
+            className="self-start"
+            aria-label={`Doctor-visit summary for ${fullName(member)}`}
+          >
+            Doctor-visit summary
+          </ButtonLink>
+          {currentMember.role === 'coordinator' &&
+            (confirming ? (
+              <div className="flex flex-col gap-3 border-t border-mint-200 pt-4">
+                <p className="text-base leading-normal font-semibold text-ink">
+                  Delete {medication.name} for {member.firstName}? Its schedule and dose history are permanently
+                  deleted. Saved concerns are kept. This can't be undone.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" disabled={deleting} onClick={onDelete}>
+                    {deleting ? 'Deleting…' : 'Yes, delete'}
+                  </Button>
+                  <Button variant="quiet" size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
+                    Keep
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="quiet" size="sm" className="self-start" onClick={() => setConfirming(true)}>
+                Delete medication
               </Button>
-              <Button variant="quiet" size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
-                Keep
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button variant="quiet" size="sm" className="self-start" onClick={() => setConfirming(true)}>
-            Delete medication
-          </Button>
-        ))}
+            ))}
+        </div>
+      </Disclosure>
     </Card>
+  )
+}
+
+function PropertyItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.75">
+      <dt className="text-base font-extrabold text-ink-soft">{label}</dt>
+      <dd className="text-base font-semibold text-ink">{value}</dd>
+    </div>
   )
 }
 
@@ -715,7 +753,7 @@ function SupplyRow({ medication, estimate }: { medication: Medication; estimate:
   )
 }
 
-function ConcernsCard({
+function ConcernsPanel({
   member,
   medication,
   medications,
@@ -742,12 +780,12 @@ function ConcernsCard({
   }
 
   return (
-    <Card tone="soft" size="panel" className="gap-5">
+    <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2.5">
         <Icon src={messageSquarePlusIcon} />
-        <h2 className="text-body-lg leading-normal font-bold text-ink">
+        <p className="text-body-lg leading-normal font-bold text-ink">
           {isSelf ? 'How are you feeling?' : `How is ${member.firstName} feeling?`}
-        </h2>
+        </p>
       </div>
 
       {notes.length === 0 ? (
@@ -786,21 +824,20 @@ function ConcernsCard({
         </Button>
         {save.isError && <ErrorState message={saveFailed} />}
       </form>
-      <p className="text-micro leading-normal font-semibold text-ink-faint">
+      <p className="text-base leading-normal font-semibold text-ink-soft">
         Saving an issue does not notify a clinician.
       </p>
-    </Card>
+    </div>
   )
 }
 
-function CareTeamCard({ member, contacts }: { member: Member; contacts: CareContact[] }) {
-  const theirs = contacts.filter((c) => c.memberIds.includes(member.id))
-
+/** `contacts` are this person's care team. */
+function CareTeamPanel({ member, contacts: theirs }: { member: Member; contacts: CareContact[] }) {
   return (
-    <Card tone="tint" size="panel" className="gap-5">
+    <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2.5">
         <Icon src={stethoscopeIcon} />
-        <h2 className="text-body-lg leading-normal font-bold text-ink">Questions? Ask your care team.</h2>
+        <p className="text-body-lg leading-normal font-bold text-ink">Questions? Ask your care team.</p>
       </div>
       {theirs.length === 0 && (
         <p className="text-caption font-semibold text-ink-soft">
@@ -833,6 +870,6 @@ function CareTeamCard({ member, contacts }: { member: Member; contacts: CareCont
       <p className="text-micro leading-[1.6] font-semibold text-ink-soft">
         For urgent or severe symptoms, contact local emergency services. Don't wait for an app response.
       </p>
-    </Card>
+    </div>
   )
 }

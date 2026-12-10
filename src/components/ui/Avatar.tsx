@@ -32,9 +32,9 @@ const toneClasses: Record<Tone, string> = {
 }
 
 const sizeClasses: Record<Size, string> = {
-  xs: 'size-8 text-caption',
-  sm: 'size-8.5 text-caption',
-  md: 'size-10 text-caption',
+  xs: 'size-8 text-initials',
+  sm: 'size-8.5 text-initials',
+  md: 'size-10 text-initials',
   /** Person heading on the medication inventory */
   person: 'size-11 text-body-lg',
   lg: 'size-12 text-base',
