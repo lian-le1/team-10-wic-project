@@ -26,6 +26,8 @@
   --color-primary: #1f7a68; /* buttons, links, most headings */
   --color-primary-soft: #22836d; /* gradient end; white on it 4.6:1 */
   --color-primary-deep: #17604f; /* teal text on mint-100/mint-200/blue-100 (5.6:1 or better) */
+  /* Flat deep green band ("get started"): white on it 12.5:1, mint-100 10.3:1; mint-200 buttons 9.5:1 */
+  --color-forest: #163a32;
 
   /* Colors: fridge notes on the welcome timeline (always with ink or navy text) */
   --color-note-yellow: #fdf1a8;

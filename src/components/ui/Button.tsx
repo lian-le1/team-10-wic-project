@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link } from 'react-router'
 import { cn } from '../../lib/cn'
 
-type Variant = 'primary' | 'cobalt' | 'cornflower' | 'outline' | 'soft-outline' | 'quiet' | 'inverse'
+type Variant = 'primary' | 'cobalt' | 'cornflower' | 'outline' | 'soft-outline' | 'quiet' | 'mint'
 type Size = 'sm' | 'md' | 'lg' | 'xl' | 'hero'
 
 const variantClasses: Record<Variant, string> = {
@@ -16,8 +16,8 @@ const variantClasses: Record<Variant, string> = {
     'border border-primary bg-white font-bold text-primary hover:bg-mint-50 focus-visible:outline-primary',
   /** Secondary action next to a primary button, e.g. "Decline" */
   quiet: 'border border-mint-line bg-white font-bold text-primary hover:bg-mint-50 focus-visible:outline-primary',
-  // White pill used on the teal gradient band
-  inverse: 'bg-white font-extrabold text-primary hover:bg-mint-50 focus-visible:outline-white',
+  /** Mint pill on the deep green band: forest text 9.5:1 */
+  mint: 'bg-mint-200 font-extrabold text-forest hover:bg-mint-100 focus-visible:outline-mint-200',
 }
 
 const sizeClasses: Record<Size, string> = {

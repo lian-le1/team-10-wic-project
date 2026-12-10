@@ -1,13 +1,9 @@
 import arrowRightIcon from '../assets/icons/arrow-right.svg'
-import arrowRightTealIcon from '../assets/icons/arrow-right-teal.svg'
 import calendarCheckIcon from '../assets/icons/calendar-check.svg'
-import calendarDaysIcon from '../assets/icons/calendar-days.svg'
 import circleCheckIcon from '../assets/icons/circle-check.svg'
 import circleXIcon from '../assets/icons/circle-x.svg'
 import clockIcon from '../assets/icons/clock.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
-import messageCircleHeartIcon from '../assets/icons/message-circle-heart.svg'
-import pillIcon from '../assets/icons/pill.svg'
 import quoteIcon from '../assets/icons/quote.svg'
 import usersIcon from '../assets/icons/users.svg'
 import { Accordion, AccordionItem } from '../components/ui/Accordion'
@@ -16,6 +12,7 @@ import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Container from '../components/ui/Container'
+import Eyebrow from '../components/ui/Eyebrow'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
 import SectionHeading from '../components/ui/SectionHeading'
@@ -29,25 +26,10 @@ const principles = [
 ]
 
 const features = [
-  {
-    icon: pillIcon,
-    title: 'A home for every medication',
-    body: 'Keep names, schedules, duration, and expiration dates together. No more scattered notes.',
-    tone: 'default',
-  },
-  {
-    icon: calendarDaysIcon,
-    title: 'A rhythm you can share',
-    body: "See everyone's routines in one calm calendar, with a clear view of what's coming next.",
-    tone: 'cornflower',
-  },
-  {
-    icon: messageCircleHeartIcon,
-    title: 'Small check-ins. Big comfort.',
-    body: "Let loved ones know how you're doing, and know when someone could use a little support.",
-    tone: 'default',
-  },
-] as const
+  { title: 'A home for every medication', body: 'Names, schedules and expiration dates, kept together.' },
+  { title: 'A rhythm you can share', body: "Everyone's routines in one calm calendar." },
+  { title: 'Small check-ins. Big comfort.', body: "A quick note lets the family know how you're doing." },
+]
 
 const steps = [
   { title: 'Bring your people', body: 'Create a family or request to join with a private invitation code.' },
@@ -463,26 +445,19 @@ function Features() {
           title="The everyday details, cared for."
           description="From the first reminder to the last check-in, find a gentler way to keep your family connected."
         />
-        <ul className="grid gap-6 lg:grid-cols-3">
-          {features.map((feature) => {
-            const isBlue = feature.tone === 'cornflower'
-            return (
-              <li key={feature.title} className="flex">
-                <Card tone={feature.tone} className="w-full gap-5">
-                  <IconBadge shape="tile" tone={isBlue ? 'mint-strong' : 'mint'} className="size-13">
-                    <Icon src={feature.icon} />
-                  </IconBadge>
-                  <h3 className={cn('font-display text-title font-extrabold', isBlue ? 'text-cornflower-700' : 'text-primary')}>
-                    {feature.title}
-                  </h3>
-                  <p className={cn('text-body font-semibold', isBlue ? 'text-cornflower-700' : 'text-primary')}>
-                    {feature.body}
-                  </p>
-                </Card>
-              </li>
-            )
-          })}
-        </ul>
+        <ol className="mx-auto flex w-full max-w-3xl flex-col divide-y divide-mint-divider">
+          {features.map((feature, index) => (
+            <li key={feature.title} className="flex items-baseline gap-6 py-6 sm:gap-8">
+              <span aria-hidden="true" className="w-10 shrink-0 font-display text-headline-xs font-bold text-primary">
+                {index + 1}
+              </span>
+              <div className="flex flex-col gap-1.5">
+                <h3 className="text-title font-extrabold text-ink">{feature.title}</h3>
+                <p className="text-body-lg leading-normal font-semibold text-ink-muted">{feature.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </Container>
     </section>
   )
@@ -495,7 +470,6 @@ function HowItWorks() {
         <SectionHeading
           id="how-it-works-title"
           eyebrow="A simple start"
-          eyebrowTone="mint-strong"
           title="A family space in three little steps."
           description="You don't have to figure it all out at once. Start together, then build a routine that feels like yours."
         />
@@ -543,7 +517,7 @@ function SharedOverview() {
         </Card>
 
         <div className="flex flex-col items-start gap-6 lg:flex-1">
-          <Chip>Together, even from afar</Chip>
+          <Eyebrow>Together, even from afar</Eyebrow>
           <h2
             id="overview-title"
             className="text-title-lg leading-[1.15] font-extrabold text-ink sm:text-headline sm:leading-[1.15]"
@@ -615,7 +589,7 @@ function Faq() {
     <section aria-labelledby="faq-title">
       <Container className="flex flex-col gap-8 py-16 lg:flex-row lg:gap-25 lg:px-30 lg:py-18">
         <div className="flex flex-col items-start gap-4 lg:w-87.5 lg:shrink-0">
-          <Chip>A few things to know</Chip>
+          <Eyebrow>A few things to know</Eyebrow>
           <h2 id="faq-title" className="text-title-lg font-extrabold text-primary sm:text-headline-sm">
             A little clarity, <br className="hidden sm:inline" />
             before you begin.
@@ -639,18 +613,15 @@ function Faq() {
 
 function GetStarted() {
   return (
-    <section
-      aria-labelledby="get-started-title"
-      className="bg-linear-[164.5deg,var(--color-primary)_25%,var(--color-primary-soft)_75%]"
-    >
+    <section aria-labelledby="get-started-title" className="bg-forest">
       <Container className="flex flex-col items-center gap-6 py-16 text-center lg:px-30 lg:py-section">
         <h2 id="get-started-title" className="text-quote leading-[1.2] font-extrabold text-white sm:text-headline-lg">
-          A little more connected. <br />A little less worried.
+          Start your family's fridge door
         </h2>
-        <p className="text-body-lg leading-normal font-semibold text-white">
-          Start a shared routine that makes care feel a little lighter.
+        <p className="text-body-lg leading-normal font-semibold text-mint-100">
+          Free, private, and ready in two minutes.
         </p>
-        <ButtonLink href="/join" variant="inverse" size="xl" icon={<Icon src={arrowRightTealIcon} />}>
+        <ButtonLink href="/join" variant="mint" size="hero">
           Create your family space
         </ButtonLink>
       </Container>
