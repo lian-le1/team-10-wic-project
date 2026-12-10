@@ -8,6 +8,7 @@ import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
 import FamilyManagementPage from './pages/FamilyManagementPage.tsx'
 import FamilyOverviewPage from './pages/FamilyOverviewPage.tsx'
 import HelpPage from './pages/HelpPage.tsx'
+import InfoPagesLayout from './components/InfoPagesLayout.tsx'
 import JoinPage from './pages/JoinPage.tsx'
 import MedicationInventoryPage from './pages/MedicationInventoryPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -49,12 +50,15 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route element={<Layout />}>
-        <Route index element={<WelcomePage />} />
-        {/* Public, so they work signed in or out */}
+      {/* In the app for signed-in members, on the public site for everyone else */}
+      <Route element={<InfoPagesLayout />}>
         <Route path="help" element={<HelpPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="terms" element={<TermsPage />} />
+      </Route>
+
+      <Route element={<Layout />}>
+        <Route index element={<WelcomePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import calendarIcon from '../assets/icons/calendar-days-teal.svg'
 import clockIcon from '../assets/icons/clock.svg'
 import circleHelpIcon from '../assets/icons/circle-help.svg'
@@ -96,7 +96,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { family } = useCurrentFamily()
   return (
     <div className="flex min-h-full flex-col gap-6 px-5 pt-7 pb-5">
-      <Logo size="sm" to="/family" />
+      <Logo size="sm" />
 
       {/* The active family. Belonging to more than one family isn't supported yet. */}
       <div className="flex items-center gap-2 rounded-brand-sm bg-mint-100 p-3">
@@ -137,14 +137,19 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Pinned to the bottom of the sidebar */}
       <div className="mt-auto flex flex-col gap-4 pt-6">
-        <Link
+        <NavLink
           to="/help"
           onClick={onNavigate}
-          className="flex items-center gap-2.5 self-start rounded-sm text-caption font-semibold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-2.5 self-start rounded-sm text-caption text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              isActive ? 'font-extrabold underline' : 'font-semibold',
+            )
+          }
         >
           <Icon src={circleHelpIcon} />
           Help &amp; support
-        </Link>
+        </NavLink>
         <ProfileMenu placement="inline" />
       </div>
     </div>

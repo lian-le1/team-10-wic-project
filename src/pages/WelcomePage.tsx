@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import calendarCheckIcon from '../assets/icons/calendar-check.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
+import pillIcon from '../assets/icons/pill-md.svg'
 import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import usersIcon from '../assets/icons/users.svg'
 import Avatar from '../components/ui/Avatar'
@@ -13,32 +13,23 @@ import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { textLinkClasses } from '../lib/contact'
 
-/** What CareCapsule offers: each principle with the everyday detail behind it. */
-const principles = [
-  {
-    icon: calendarCheckIcon,
-    title: 'One shared schedule',
-    body: "Everyone's medications and routines in one calm calendar.",
-  },
+/** Three connected steps, from starting a family space to everyday care. */
+const steps = [
   {
     icon: usersIcon,
-    title: 'Everyone in the loop',
-    body: "A quick check-in or nudge lets the family know how you're doing.",
+    title: 'Bring your people',
+    body: 'Create a family or join with a private code. Coordinators approve every request.',
+  },
+  {
+    icon: pillIcon,
+    title: 'Add the essentials',
+    body: 'Medications, doses and refill dates, kept together in one calm schedule.',
   },
   {
     icon: heartHandshakeIcon,
-    title: 'Care, without the overwhelm',
-    body: 'Names, doses, refills and expiration dates, kept together.',
+    title: 'Stay in the loop',
+    body: 'Mark doses as taken and share quick check-ins, so everyone knows how things are going.',
   },
-]
-
-const steps = [
-  { title: 'Bring your people', body: 'Create a family or request to join with a private invitation code.' },
-  {
-    title: 'Add the essentials',
-    body: 'Enter medication details from the package and care plan. Review everything before saving.',
-  },
-  { title: 'Find your rhythm', body: 'Follow your shared schedule and send a check-in along the way.' },
 ]
 
 export default function WelcomePage() {
@@ -391,53 +382,58 @@ function NoteCard({ note, inline = false, className }: { note: FridgeNote; inlin
   )
 }
 
-/** What CareCapsule offers and the three steps to start, in one section. */
+/**
+ * The three steps, centered. Wide screens: one row with a dashed teal line behind the
+ * markers. Phones: a vertical timeline with the dashed line down the left.
+ */
 function HowItWorks() {
   return (
     <section id="how-it-works" aria-labelledby="how-it-works-title" className="scroll-mt-4 bg-mint-50">
-      <Container className="flex flex-col gap-12 py-16 lg:px-30 lg:py-20">
+      <Container className="flex flex-col items-center gap-12 py-16 lg:px-30 lg:py-20">
         <SectionHeading
           id="how-it-works-title"
-          align="start"
           eyebrow="How it works"
           title="The everyday details, cared for."
           description="From the first reminder to the last check-in, a gentler way to keep your family connected."
         />
 
         {/* "Why CareCapsule" in the header links here */}
-        <ul id="features" aria-label="What CareCapsule offers" className="grid scroll-mt-4 gap-8 md:grid-cols-3 md:gap-10">
-          {principles.map((principle) => (
-            <li key={principle.title} className="flex flex-col items-start gap-3">
-              <IconBadge tone="mint-strong" className="size-12">
-                <Icon src={principle.icon} />
-              </IconBadge>
-              <h3 className="text-title font-extrabold text-ink">{principle.title}</h3>
-              <p className="text-body-lg leading-normal font-semibold text-ink-muted">{principle.body}</p>
+        <ol id="features" className="relative grid w-full max-w-xl scroll-mt-4 gap-10 md:max-w-none md:grid-cols-3 md:gap-8">
+          {/* Wider screens: one dashed line across the markers' centers */}
+          <span
+            aria-hidden="true"
+            className="absolute top-10 right-[16.67%] left-[16.67%] hidden border-t-2 border-dashed border-primary md:block"
+          />
+          {steps.map((step, index) => (
+            <li key={step.title} className="relative flex items-start gap-5 md:flex-col md:items-center md:text-center">
+              {/* Phones: a dashed segment from this marker's center down to the next one's (gap 2.5rem + half a marker) */}
+              {index < steps.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-10 -bottom-20 left-10 border-l-2 border-dashed border-primary md:hidden"
+                />
+              )}
+              <span className="relative flex size-20 shrink-0 items-center justify-center rounded-full border-4 border-mint-50 bg-mint-200">
+                <Icon src={step.icon} className="size-8" />
+                {/* Two-tone capsule badge with the step number; white on teal is 5.2:1 */}
+                <span aria-hidden="true" className="absolute -right-3 -bottom-1 flex h-7 overflow-hidden rounded-full border-2 border-mint-50 shadow-card">
+                  <span className="w-3 bg-capsule-blue" />
+                  <span className="flex items-center bg-primary pr-2.5 pl-1.5 text-base leading-none font-extrabold text-white">
+                    {index + 1}
+                  </span>
+                </span>
+              </span>
+              <div className="flex flex-col gap-1.5 pt-3 md:items-center md:pt-0">
+                <h3 className="text-title font-extrabold text-ink">{step.title}</h3>
+                <p className="max-w-80 text-body-lg font-semibold text-ink-muted">{step.body}</p>
+              </div>
             </li>
           ))}
-        </ul>
+        </ol>
 
-        <div className="flex flex-col gap-8 border-t border-mint-divider pt-12">
-          <h3 className="font-display text-title-lg font-extrabold text-primary sm:text-headline-sm">
-            A family space in three little steps.
-          </h3>
-          <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
-            {steps.map((step, index) => (
-              <li key={step.title} className="flex items-start gap-4">
-                <span aria-hidden="true" className="w-10 shrink-0 font-display text-headline-xs font-bold text-primary">
-                  {index + 1}
-                </span>
-                <div className="flex flex-col gap-1.5">
-                  <h4 className="text-title font-extrabold text-ink">{step.title}</h4>
-                  <p className="text-body font-semibold text-ink-muted">{step.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <Link to="/help" className={cn(textLinkClasses, 'self-start text-body-lg')}>
-            Questions? We're here to help →
-          </Link>
-        </div>
+        <Link to="/help" className={cn(textLinkClasses, 'text-body-lg')}>
+          Questions? We're here to help →
+        </Link>
       </Container>
     </section>
   )

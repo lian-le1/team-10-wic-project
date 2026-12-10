@@ -12,7 +12,7 @@ const navLinks = [
 ]
 
 const linkClasses =
-  'text-label font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm'
+  'whitespace-nowrap text-label font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm'
 
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -23,7 +23,8 @@ export default function SiteHeader() {
       <Container className="flex h-16 items-center justify-between md:h-24 lg:px-gutter">
         <Logo />
 
-        <nav aria-label="Main" className="hidden lg:block">
+        {/* Inline from 1280px; narrower screens use the menu, so the links never wrap */}
+        <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-8">
             {navLinks.map((link) => (
               <li key={link.href}>
@@ -47,7 +48,7 @@ export default function SiteHeader() {
           <Button
             variant="outline"
             size="sm"
-            className="lg:hidden"
+            className="xl:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((open) => !open)}
@@ -58,7 +59,7 @@ export default function SiteHeader() {
       </Container>
 
       {menuOpen && (
-        <Container className="pb-6 lg:hidden">
+        <Container className="pb-6 xl:hidden">
           <nav id="mobile-menu" aria-label="Main" className="flex flex-col gap-6 rounded-card bg-white p-6 shadow-card">
             <ul className="flex flex-col gap-4">
               {navLinks.map((link) => (

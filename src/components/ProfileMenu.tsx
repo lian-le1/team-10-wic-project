@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useCurrentFamily } from '../hooks/useCurrentFamily'
 import { useUpdateProfile } from '../hooks/useFamilyManagement'
-import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { calendarColors, fullName, refusalMessage } from '../lib/family'
 import { initials } from '../lib/initials'
@@ -21,7 +20,7 @@ const colorNames: Record<CalendarColor, string> = {
 
 /**
  * The signed-in person's account menu, opened from their profile picture: their
- * name and email, "Edit profile" (name and color), and "Log out". A disclosure (the
+ * name, "Edit profile" (name and color), and "Log out". A disclosure (the
  * button says whether it's open); Escape or a click outside closes it.
  *
  * `placement` "dropdown" floats under the top bar's avatar; "inline" opens in
@@ -29,7 +28,6 @@ const colorNames: Record<CalendarColor, string> = {
  */
 export default function ProfileMenu({ placement }: { placement: 'dropdown' | 'inline' }) {
   const { currentMember } = useCurrentFamily()
-  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -103,11 +101,6 @@ export default function ProfileMenu({ placement }: { placement: 'dropdown' | 'in
               <span className="truncate text-base font-semibold text-ink-soft">
                 {currentMember.role === 'coordinator' ? 'Family coordinator' : 'Family member'}
               </span>
-              {user?.email && (
-                <span title={user.email} className="truncate text-base font-semibold text-ink-soft">
-                  {user.email}
-                </span>
-              )}
             </span>
             <svg
               aria-hidden="true"
@@ -135,14 +128,9 @@ export default function ProfileMenu({ placement }: { placement: 'dropdown' | 'in
           placement === 'dropdown' && 'absolute top-full right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2.5rem)] shadow-float',
         )}
       >
-        <div className="flex flex-col gap-0.5">
-          <p title={name} className="truncate text-body-lg font-bold text-ink">
-            {name}
-          </p>
-          <p title={user?.email} className="truncate text-base font-semibold text-ink-soft">
-            {user?.email}
-          </p>
-        </div>
+        <p title={name} className="truncate text-body-lg font-bold text-ink">
+          {name}
+        </p>
 
         {editing ? (
           <ProfileForm
