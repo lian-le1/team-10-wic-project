@@ -1,16 +1,12 @@
 import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import calendarCheckIcon from '../assets/icons/calendar-check.svg'
-import circleCheckIcon from '../assets/icons/circle-check.svg'
-import circleXIcon from '../assets/icons/circle-x.svg'
-import clockIcon from '../assets/icons/clock.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
 import quoteIcon from '../assets/icons/quote.svg'
+import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import usersIcon from '../assets/icons/users.svg'
 import { Accordion, AccordionItem } from '../components/ui/Accordion'
 import Avatar from '../components/ui/Avatar'
 import { ButtonLink } from '../components/ui/Button'
-import Card from '../components/ui/Card'
-import Chip from '../components/ui/Chip'
 import Container from '../components/ui/Container'
 import Eyebrow from '../components/ui/Eyebrow'
 import Icon from '../components/ui/Icon'
@@ -38,12 +34,6 @@ const steps = [
     body: 'Enter medication details from the package and care plan. Review everything before saving.',
   },
   { title: 'Find your rhythm', body: 'Follow your shared schedule and send a check-in along the way.' },
-]
-
-const scheduleItems = [
-  { initials: 'DM', title: 'David · Morning medications', status: '8:00 AM · Taken', done: true },
-  { initials: 'OM', title: 'Olivia · Vitamin D3', status: '9:00 AM · Taken', done: true },
-  { initials: 'EM', title: 'Emma · Ferrous sulfate', status: '12:00 PM · Upcoming', done: false },
 ]
 
 const faqs = [
@@ -424,7 +414,7 @@ function CarePrinciples() {
       <Container className="lg:px-35">
         <ul className="flex flex-col gap-4 py-6 sm:flex-row sm:flex-wrap sm:justify-between">
           {principles.map((principle) => (
-            <li key={principle.label} className="flex items-center gap-3 text-body font-bold text-cobalt">
+            <li key={principle.label} className="flex items-center gap-3 text-body font-bold text-ink">
               <Icon src={principle.icon} />
               {principle.label}
             </li>
@@ -492,47 +482,22 @@ function HowItWorks() {
 function SharedOverview() {
   return (
     <section aria-labelledby="overview-title">
-      <Container className="flex flex-col gap-12 py-16 lg:flex-row lg:items-center lg:gap-20 lg:px-25 lg:py-22">
-        <Card shadow="card" className="w-full gap-5 lg:flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-display text-title font-extrabold text-ink">A little look at today</h3>
-            <Chip variant="tag">Morgan family</Chip>
-          </div>
-          <ul className="flex flex-col gap-5">
-            {scheduleItems.map((item) => (
-              <li
-                key={item.title}
-                className={cn('flex items-center gap-3.5 rounded-tile p-4', item.done ? 'bg-mint-50' : 'bg-mist-50')}
-              >
-                <Avatar initials={item.initials} tone={item.done ? 'mint-strong' : 'mist'} />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p className="text-label font-bold text-ink">{item.title}</p>
-                  <p className="text-caption font-semibold text-primary">{item.status}</p>
-                </div>
-                <Icon src={item.done ? circleCheckIcon : clockIcon} />
-              </li>
-            ))}
-          </ul>
-          <p className="text-micro font-semibold text-ink-faint">A preview with illustrative sample information.</p>
-        </Card>
-
-        <div className="flex flex-col items-start gap-6 lg:flex-1">
-          <Eyebrow>Together, even from afar</Eyebrow>
-          <h2
-            id="overview-title"
-            className="text-title-lg leading-[1.15] font-extrabold text-ink sm:text-headline sm:leading-[1.15]"
-          >
-            Less "did you remember?" <br className="hidden sm:inline" />
-            More "how are you?"
-          </h2>
-          <p className="text-body-lg leading-[1.75] font-semibold text-ink-muted">
-            Stay close without hovering. See what's been checked off, what's next, and how everyone is feeling —
-            wherever the day takes you.
-          </p>
-          <ButtonLink href="/join" icon={<Icon src={arrowRightIcon} />}>
-            Make space for your family
-          </ButtonLink>
-        </div>
+      <Container className="flex flex-col items-center gap-6 py-16 text-center lg:px-30 lg:py-22">
+        <Eyebrow>Together, even from afar</Eyebrow>
+        <h2
+          id="overview-title"
+          className="text-title-lg leading-[1.15] font-extrabold text-ink sm:text-headline sm:leading-[1.15]"
+        >
+          Less "did you remember?" <br className="hidden sm:inline" />
+          More "how are you?"
+        </h2>
+        <p className="max-w-162.5 text-body-lg leading-[1.75] font-semibold text-ink-muted">
+          Stay close without hovering. See what's been checked off, what's next, and how everyone is feeling —
+          wherever the day takes you.
+        </p>
+        <ButtonLink href="/join" icon={<Icon src={arrowRightIcon} />}>
+          Make space for your family
+        </ButtonLink>
       </Container>
     </section>
   )
@@ -547,7 +512,7 @@ function Privacy() {
     >
       <Container className="flex flex-col items-start gap-6 py-12 md:flex-row md:items-center md:gap-10 lg:px-30">
         <IconBadge tone="cornflower" className="size-16">
-          <Icon src={circleXIcon} />
+          <Icon src={shieldCheckIcon} />
         </IconBadge>
         <div className="flex flex-1 flex-col gap-3 text-cornflower-700">
           <h2 id="privacy-title" className="text-title font-extrabold sm:text-title-lg">
@@ -573,7 +538,7 @@ function FamilyPerspective() {
           <Icon src={quoteIcon} />
         </IconBadge>
         <figure className="flex flex-col items-center gap-6">
-          <blockquote className="text-lead leading-[1.5] font-bold text-primary sm:text-quote">
+          <blockquote className="text-lead leading-[1.5] font-bold text-balance text-primary sm:text-quote">
             "It's not about keeping track of each other. <br className="hidden md:inline" />
             It's about knowing we're there for each other."
           </blockquote>

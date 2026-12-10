@@ -6,6 +6,7 @@ import {
   fieldHeightClasses,
   fieldInvalidClasses,
   fieldLabelClasses,
+  fieldTextSizes,
   type FieldTone,
 } from './fieldStyles'
 
@@ -33,7 +34,7 @@ export default function SelectField({
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className={fieldLabelClasses[tone]}>
+      <label htmlFor={id} className={cn(fieldLabelClasses[tone], fieldTextSizes.md.label)}>
         {label}
       </label>
       <div className="relative">
@@ -43,6 +44,7 @@ export default function SelectField({
           aria-describedby={error ? errorId : undefined}
           className={cn(
             fieldControlClasses[tone],
+            fieldTextSizes.md.control,
             fieldHeightClasses[tone],
             fieldInvalidClasses,
             'appearance-none pr-10',
@@ -72,7 +74,7 @@ export default function SelectField({
         </span>
       </div>
       {error && (
-        <p id={errorId} className={fieldErrorClasses}>
+        <p id={errorId} className={cn(fieldErrorClasses, fieldTextSizes.md.note)}>
           {error}
         </p>
       )}

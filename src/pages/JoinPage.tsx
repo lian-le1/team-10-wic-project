@@ -101,7 +101,7 @@ function RegistrationForm() {
 
   return (
     <div className="flex w-full max-w-110 flex-col gap-7 lg:max-w-none">
-      <p className="flex flex-wrap justify-end gap-2 border-b border-mint-divider pb-3 text-caption">
+      <p className="flex flex-wrap justify-end gap-2 border-b border-mint-divider pb-3 text-base">
         {newAccount ? (
           <>
             <span className="font-semibold text-primary">Already part of CareCapsule?</span>
@@ -124,7 +124,7 @@ function RegistrationForm() {
         <h1 className="text-title-lg font-extrabold text-ink text-shadow-glow sm:text-headline-sm sm:leading-normal">
           Your people are waiting.
         </h1>
-        <p className="text-body leading-[1.6] font-semibold text-primary">
+        <p className="text-body-lg leading-[1.6] font-semibold text-primary">
           {mode === 'join'
             ? `${newAccount ? 'Create your account and ask' : 'Ask'} to join your family's space.`
             : `${newAccount ? 'Create your account and start' : 'Start'} a new family space.`}
@@ -134,6 +134,7 @@ function RegistrationForm() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-7">
         <div className="flex flex-col gap-4">
           <TextField
+            size="lg"
             label="Full name"
             name="fullName"
             autoComplete="name"
@@ -142,8 +143,9 @@ function RegistrationForm() {
           />
           {newAccount && (
             <>
-              <TextField label="Email address" name="email" type="email" autoComplete="email" required />
+              <TextField size="lg" label="Email address" name="email" type="email" autoComplete="email" required />
               <TextField
+                size="lg"
                 label="Password"
                 name="password"
                 type="password"
@@ -161,6 +163,7 @@ function RegistrationForm() {
 
           {mode === 'join' ? (
             <TextField
+              size="lg"
               label="Family invitation code"
               name="inviteCode"
               autoComplete="off"
@@ -168,11 +171,11 @@ function RegistrationForm() {
               placeholder="e.g. LANE-1A2B3C4D"
             />
           ) : (
-            <TextField label="Family name" name="familyName" required placeholder="e.g. Lane family" />
+            <TextField size="lg" label="Family name" name="familyName" required placeholder="e.g. Lane family" />
           )}
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-notice bg-mint-50 p-4 text-caption leading-[1.6] font-semibold text-primary has-focus-visible:outline-2 has-focus-visible:outline-primary">
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-notice bg-mint-50 p-4 text-base leading-[1.6] font-semibold text-primary has-focus-visible:outline-2 has-focus-visible:outline-primary">
           <input
             type="checkbox"
             name="terms"
@@ -192,10 +195,10 @@ function RegistrationForm() {
           </span>
         </label>
 
-        <p role="alert" className="text-caption font-bold text-ink empty:hidden">
+        <p role="alert" className="text-base font-bold text-ink empty:hidden">
           {error}
         </p>
-        <p aria-live="polite" className="text-caption font-bold text-primary empty:hidden">
+        <p aria-live="polite" className="text-base font-bold text-primary empty:hidden">
           {confirmEmail && `Check ${confirmEmail} for a confirmation link, then sign in.`}
         </p>
 
@@ -223,7 +226,7 @@ function FamilyModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mod
     <div
       role="radiogroup"
       aria-label="Family"
-      className="flex h-11.5 gap-1 rounded-brand-sm border border-mint-line bg-mint-50 p-1"
+      className="flex h-13 gap-1 rounded-brand-sm border border-mint-line bg-mint-50 p-1"
     >
       {options.map((option) => {
         const selected = mode === option.value
@@ -235,7 +238,7 @@ function FamilyModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mod
             aria-checked={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex-1 rounded-segment text-caption font-bold transition',
+              'flex-1 rounded-segment text-base font-bold transition',
               'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
               selected ? 'border border-mint-line bg-white text-primary' : 'text-cobalt hover:bg-white/60',
             )}

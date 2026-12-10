@@ -6,6 +6,8 @@ import {
   fieldHeightClasses,
   fieldInvalidClasses,
   fieldLabelClasses,
+  fieldTextSizes,
+  type FieldSize,
   type FieldTone,
 } from './fieldStyles'
 
@@ -15,6 +17,7 @@ export default function TextField({
   hint,
   error,
   tone = 'default',
+  size = 'md',
   className,
   ref,
   ...inputProps
@@ -25,16 +28,19 @@ export default function TextField({
   error?: string
   /** 'cornflower' for fields inside a blue card */
   tone?: FieldTone
+  /** 'lg' for the Join and Sign in screens: 16px label and notes, 18px input */
+  size?: FieldSize
   className?: string
   ref?: Ref<HTMLInputElement>
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className'>) {
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'size'>) {
+  const sizes = fieldTextSizes[size]
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className={fieldLabelClasses[tone]}>
+      <label htmlFor={id} className={cn(fieldLabelClasses[tone], sizes.label)}>
         {label}
       </label>
       <input
@@ -42,16 +48,16 @@ export default function TextField({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={cn(error && errorId, Boolean(hint) && hintId) || undefined}
-        className={cn(fieldControlClasses[tone], fieldHeightClasses[tone], fieldInvalidClasses)}
+        className={cn(fieldControlClasses[tone], sizes.control, fieldHeightClasses[tone], fieldInvalidClasses)}
         {...inputProps}
       />
       {error && (
-        <p id={errorId} className={fieldErrorClasses}>
+        <p id={errorId} className={cn(fieldErrorClasses, sizes.note)}>
           {error}
         </p>
       )}
       {hint && (
-        <p id={hintId} className="text-eyebrow leading-normal font-semibold text-primary">
+        <p id={hintId} className={cn(sizes.note, 'leading-normal font-semibold text-primary')}>
           {hint}
         </p>
       )}

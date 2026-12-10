@@ -5,6 +5,7 @@ import {
   fieldErrorClasses,
   fieldInvalidClasses,
   fieldLabelClasses,
+  fieldTextSizes,
   type FieldTone,
 } from './fieldStyles'
 
@@ -28,7 +29,7 @@ export default function TextAreaField({
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className={fieldLabelClasses[tone]}>
+      <label htmlFor={id} className={cn(fieldLabelClasses[tone], fieldTextSizes.md.label)}>
         {label}
       </label>
       <textarea
@@ -36,11 +37,11 @@ export default function TextAreaField({
         rows={rows}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={cn(fieldControlClasses[tone], fieldInvalidClasses, 'min-h-19 resize-y py-3.5 leading-normal')}
+        className={cn(fieldControlClasses[tone], fieldTextSizes.md.control, fieldInvalidClasses, 'min-h-19 resize-y py-3.5 leading-normal')}
         {...textareaProps}
       />
       {error && (
-        <p id={errorId} className={fieldErrorClasses}>
+        <p id={errorId} className={cn(fieldErrorClasses, fieldTextSizes.md.note)}>
           {error}
         </p>
       )}

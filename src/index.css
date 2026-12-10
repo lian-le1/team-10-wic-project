@@ -13,7 +13,6 @@
 
   /* Colors: greens */
   --color-canvas: #f5faf7; /* page background */
-  --color-canvas-tint: #f0fbf9; /* end of the auth-screen page gradient */
   --color-surface: #f7fbfa; /* app sidebar and quiet cards */
   --color-mint-50: #eaf8f4; /* tinted section, list rows */
   --color-mint-100: #d4f0e8; /* chips, icon tiles */
@@ -121,13 +120,15 @@
   --text-body--line-height: 1.75;
   --text-label: 14px;
   --text-label--line-height: normal;
-  --text-caption: 13px;
+  /* 14px is the smallest text in the app: caption, eyebrow, micro and tiny (once 13, 12, 11 and 10px)
+     keep their names for their roles but all render at 14px */
+  --text-caption: 14px;
   --text-caption--line-height: normal;
-  --text-eyebrow: 12px;
+  --text-eyebrow: 14px;
   --text-eyebrow--line-height: normal;
-  --text-micro: 11px;
+  --text-micro: 14px;
   --text-micro--line-height: normal;
-  --text-tiny: 10px;
+  --text-tiny: 14px;
   --text-tiny--line-height: normal;
 
   /* Spacing: the default 4px step matches Figma; plus named page spacing */
@@ -236,6 +237,8 @@
   h1,
   h2 {
     @apply font-display;
+    /* Even line breaks on phones */
+    text-wrap: balance;
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -158,7 +158,7 @@ export default function RequestSentPage() {
   ]
 
   return (
-    <div className="flex min-h-screen flex-col items-center gap-10 bg-linear-to-r from-canvas to-canvas-tint pb-10">
+    <div className="flex min-h-screen flex-col items-center gap-10 bg-canvas pb-10">
       <header className="flex h-16 w-full items-center justify-between px-5 md:h-24 md:px-10 lg:px-gutter">
         <Logo />
         {/* Account menu isn't built yet, so the chevron is decorative for now. */}

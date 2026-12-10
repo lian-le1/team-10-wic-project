@@ -34,7 +34,7 @@ export default function SignInPage() {
   return (
     <AuthScreen>
       <div className="flex w-full max-w-110 flex-col gap-7 lg:max-w-none">
-        <p className="flex justify-end gap-2 border-b border-mint-divider pb-3 text-caption">
+        <p className="flex flex-wrap justify-end gap-2 border-b border-mint-divider pb-3 text-base">
           <span className="font-semibold text-primary">New to CareCapsule?</span>
           <Link
             to="/join"
@@ -49,18 +49,18 @@ export default function SignInPage() {
           <h1 className="text-title-lg font-extrabold text-ink text-shadow-glow sm:text-headline-sm sm:leading-normal">
             Welcome back.
           </h1>
-          <p className="text-body leading-[1.6] font-semibold text-primary">
+          <p className="text-body-lg leading-[1.6] font-semibold text-primary">
             Sign in to see how your family is doing.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-7">
           <div className="flex flex-col gap-4">
-            <TextField label="Email address" name="email" type="email" autoComplete="email" required />
-            <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
+            <TextField size="lg" label="Email address" name="email" type="email" autoComplete="email" required />
+            <TextField size="lg" label="Password" name="password" type="password" autoComplete="current-password" required />
           </div>
 
-          <p role="alert" className="text-caption font-bold text-ink empty:hidden">
+          <p role="alert" className="text-base font-bold text-ink empty:hidden">
             {error}
           </p>
 

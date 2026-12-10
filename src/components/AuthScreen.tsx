@@ -20,7 +20,7 @@ function WelcomePanel() {
       <Logo onMint />
 
       <div className="flex flex-col gap-5 rounded-panel bg-mint-50 pt-6">
-        <p className="text-headline-sm font-extrabold text-ink text-shadow-glow lg:text-headline-xl">
+        <p className="text-headline-sm font-extrabold text-balance text-ink text-shadow-glow lg:text-headline-xl">
           Good care starts <br className="hidden sm:inline" />
           with good company.
         </p>
@@ -35,7 +35,7 @@ function WelcomePanel() {
 
       <div className="flex items-center gap-3 rounded-notice border border-cornflower-300 bg-cornflower-50 p-4">
         <Icon src={shieldCheckIcon} />
-        <p className="text-caption leading-[1.6] font-semibold text-cornflower-700">
+        <p className="text-base leading-[1.6] font-semibold text-cornflower-700">
           A private space for the people who matter most.
           <br />
           Your family approves every new member.
