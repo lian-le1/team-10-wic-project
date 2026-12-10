@@ -19,12 +19,12 @@ function WelcomePanel() {
     <aside className="flex flex-col gap-8 border-mint-line bg-mint-100 px-5 py-8 md:px-10 lg:w-150 lg:shrink-0 lg:gap-10 lg:border-r lg:p-14">
       <Logo onMint />
 
-      <div className="flex flex-col gap-5 rounded-panel bg-mint-50 pt-6">
-        <p className="text-headline-sm font-extrabold text-balance text-ink text-shadow-glow lg:text-headline-xl">
+      <div className="flex flex-col gap-4">
+        <p className="font-display text-headline-sm font-extrabold text-balance text-ink lg:text-headline-xl">
           Good care starts <br className="hidden sm:inline" />
           with good company.
         </p>
-        <p className="text-body-xl font-semibold text-primary">Take care of your loved ones from your fingertips</p>
+        <p className="text-body-xl font-semibold text-primary">Take care of your loved ones from your fingertips.</p>
       </div>
 
       {/* Hidden on phones so the form comes first */}

@@ -4,7 +4,7 @@ import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import squareCheckIcon from '../assets/icons/square-check.svg'
 import AuthScreen from '../components/AuthScreen'
 import { Button } from '../components/ui/Button'
-import Chip from '../components/ui/Chip'
+import Eyebrow from '../components/ui/Eyebrow'
 import Icon from '../components/ui/Icon'
 import TextField from '../components/ui/TextField'
 import { useAuth } from '../lib/auth'
@@ -123,9 +123,9 @@ function RegistrationForm() {
         )}
       </p>
 
-      <div className="flex flex-col items-start gap-3 rounded-panel bg-mint-50 pt-5">
-        <Chip className="whitespace-pre">{newAccount ? '01  ACCOUNT & FAMILY' : 'YOUR FAMILY'}</Chip>
-        <h1 className="text-title-lg font-extrabold text-ink text-shadow-glow sm:text-headline-sm sm:leading-normal">
+      <div className="flex flex-col items-start gap-3">
+        <Eyebrow>{newAccount ? 'Account & family' : 'Your family'}</Eyebrow>
+        <h1 className="text-title-lg font-extrabold text-ink sm:text-headline-sm sm:leading-normal">
           Your people are waiting.
         </h1>
         <p className="text-body-lg leading-[1.6] font-semibold text-primary">

@@ -115,12 +115,12 @@
   --text-body-xl: 18px;
   --text-body-xl--line-height: 1.6;
   --text-body-lg: 17px;
-  --text-body-lg--line-height: 1.65;
+  --text-body-lg--line-height: 1.5;
   /* 16px is the smallest text in the app. body, label, caption, eyebrow, micro and tiny (once 15, 14,
      13, 12, 11 and 10px) keep their names for their roles but all render at 16px. Only avatar
      initials (text-initials) are smaller. */
   --text-body: 16px;
-  --text-body--line-height: 1.75;
+  --text-body--line-height: 1.55;
   --text-label: 16px;
   --text-label--line-height: normal;
   --text-caption: 16px;

@@ -398,6 +398,7 @@ function HowItWorks() {
       <Container className="flex flex-col gap-12 py-16 lg:px-30 lg:py-20">
         <SectionHeading
           id="how-it-works-title"
+          align="start"
           eyebrow="How it works"
           title="The everyday details, cared for."
           description="From the first reminder to the last check-in, a gentler way to keep your family connected."
@@ -450,7 +451,7 @@ function Privacy() {
       className="scroll-mt-4 border-y border-cornflower-300 bg-cornflower-50"
     >
       <Container className="flex flex-col items-start gap-6 py-12 md:flex-row md:items-center md:gap-10 lg:px-30">
-        <IconBadge tone="cornflower" className="size-16">
+        <IconBadge tone="cornflower-soft" className="size-16">
           <Icon src={shieldCheckIcon} />
         </IconBadge>
         <div className="flex flex-1 flex-col gap-3 text-cornflower-700">

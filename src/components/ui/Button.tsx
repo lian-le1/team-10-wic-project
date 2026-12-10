@@ -34,16 +34,20 @@ type StyleProps = {
   size?: Size
   /** Icon shown before the label */
   icon?: ReactNode
+  /** Let a long label wrap onto more lines: the size's height becomes a minimum */
+  wrap?: boolean
   className?: string
   children: ReactNode
 }
 
-function buttonClasses(variant: Variant, size: Size, className?: string) {
+function buttonClasses(variant: Variant, size: Size, wrap: boolean, className?: string) {
   return cn(
-    'inline-flex items-center justify-center gap-2.25 rounded-full whitespace-nowrap transition',
+    'inline-flex items-center justify-center gap-2.25 rounded-full transition',
+    wrap ? 'py-2 text-center leading-snug whitespace-normal' : 'whitespace-nowrap',
     'focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
     variantClasses[variant],
-    sizeClasses[size],
+    // h-11.5 → min-h-11.5, so a wrapped label grows the button instead of overflowing it
+    wrap ? sizeClasses[size].replace(/^h-/, 'min-h-') : sizeClasses[size],
     className,
   )
 }
@@ -52,13 +56,14 @@ export function Button({
   variant = 'primary',
   size = 'lg',
   icon,
+  wrap = false,
   className,
   children,
   type = 'button',
   ...rest
 }: StyleProps & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type={type} className={buttonClasses(variant, size, className)} {...rest}>
+    <button type={type} className={buttonClasses(variant, size, wrap, className)} {...rest}>
       {icon}
       {children}
     </button>
@@ -70,12 +75,13 @@ export function ButtonLink({
   variant = 'primary',
   size = 'lg',
   icon,
+  wrap = false,
   className,
   children,
   href,
   ...rest
 }: StyleProps & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
-  const classes = buttonClasses(variant, size, className)
+  const classes = buttonClasses(variant, size, wrap, className)
   if (href.startsWith('/')) {
     return (
       <Link to={href} className={classes} {...rest}>

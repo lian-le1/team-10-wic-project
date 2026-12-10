@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import calendarIcon from '../assets/icons/calendar-days-teal.svg'
 import clockIcon from '../assets/icons/clock.svg'
 import circleHelpIcon from '../assets/icons/circle-help.svg'
-import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
 import houseHeartIcon from '../assets/icons/house-heart.svg'
 import houseIcon from '../assets/icons/house.svg'
 import pillIcon from '../assets/icons/pill-md.svg'
@@ -39,7 +38,7 @@ export default function AppLayout() {
   return (
     <div className="flex min-h-screen bg-canvas">
       {/* Desktop: always-visible sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-61 shrink-0 overflow-y-auto border-r border-mint-200 bg-surface lg:block">
+      <aside className="sticky top-0 hidden h-screen w-70 shrink-0 overflow-y-auto border-r border-mint-200 bg-surface lg:block">
         <Sidebar />
       </aside>
 
@@ -96,7 +95,7 @@ export default function AppLayout() {
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { family } = useCurrentFamily()
   return (
-    <div className="flex min-h-full flex-col gap-8 px-5 pt-8 pb-6">
+    <div className="flex min-h-full flex-col gap-6 px-5 pt-7 pb-5">
       <Logo size="sm" to="/family" />
 
       {/* The active family. Belonging to more than one family isn't supported yet. */}
@@ -136,13 +135,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="flex flex-col items-start gap-3 rounded-brand border border-primary bg-mint-50 p-4">
-        <Icon src={heartHandshakeIcon} />
-        <p className="text-label font-bold text-ink">A little care goes a long way.</p>
-        <p className="text-caption leading-[1.6] font-semibold text-primary">Send someone a check-in today.</p>
-      </div>
-
-      <div className="mt-auto flex flex-col gap-5.5 pt-10">
+      {/* Pinned to the bottom of the sidebar */}
+      <div className="mt-auto flex flex-col gap-4 pt-6">
         <Link
           to="/help"
           onClick={onNavigate}

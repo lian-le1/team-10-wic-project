@@ -21,7 +21,7 @@ const colorNames: Record<CalendarColor, string> = {
 
 /**
  * The signed-in person's account menu, opened from their profile picture: their
- * name and email, "Edit your name and color", and "Log out". A disclosure (the
+ * name and email, "Edit profile" (name and color), and "Log out". A disclosure (the
  * button says whether it's open); Escape or a click outside closes it.
  *
  * `placement` "dropdown" floats under the top bar's avatar; "inline" opens in
@@ -96,11 +96,18 @@ export default function ProfileMenu({ placement }: { placement: 'dropdown' | 'in
         />
         {placement === 'inline' && (
           <>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-base font-bold break-words text-ink">{name}</span>
-              <span className="text-base font-semibold text-ink-soft">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span title={name} className="truncate text-base font-bold text-ink">
+                {name}
+              </span>
+              <span className="truncate text-base font-semibold text-ink-soft">
                 {currentMember.role === 'coordinator' ? 'Family coordinator' : 'Family member'}
               </span>
+              {user?.email && (
+                <span title={user.email} className="truncate text-base font-semibold text-ink-soft">
+                  {user.email}
+                </span>
+              )}
             </span>
             <svg
               aria-hidden="true"
@@ -129,8 +136,12 @@ export default function ProfileMenu({ placement }: { placement: 'dropdown' | 'in
         )}
       >
         <div className="flex flex-col gap-0.5">
-          <p className="text-body-lg font-bold break-words text-ink">{name}</p>
-          <p className="text-base font-semibold break-all text-ink-soft">{user?.email}</p>
+          <p title={name} className="truncate text-body-lg font-bold text-ink">
+            {name}
+          </p>
+          <p title={user?.email} className="truncate text-base font-semibold text-ink-soft">
+            {user?.email}
+          </p>
         </div>
 
         {editing ? (
@@ -146,10 +157,10 @@ export default function ProfileMenu({ placement }: { placement: 'dropdown' | 'in
             <p role="status" className="text-base font-bold text-primary-deep empty:hidden">
               {saved && 'Your name and color are saved.'}
             </p>
-            <Button variant="outline" size="md" className="w-full" onClick={() => setEditing(true)}>
-              Edit your name and color
+            <Button variant="outline" size="md" wrap className="w-full" onClick={() => setEditing(true)}>
+              Edit profile
             </Button>
-            <Button variant="quiet" size="md" className="w-full" onClick={logOut}>
+            <Button variant="quiet" size="md" wrap className="w-full" onClick={logOut}>
               Log out
             </Button>
             <p role="alert" className="text-base font-semibold text-danger-800 empty:hidden">

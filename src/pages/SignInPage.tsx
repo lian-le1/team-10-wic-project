@@ -4,7 +4,7 @@ import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import AuthScreen from '../components/AuthScreen'
 import HomeRedirect from '../components/HomeRedirect'
 import { Button } from '../components/ui/Button'
-import Chip from '../components/ui/Chip'
+import Eyebrow from '../components/ui/Eyebrow'
 import Icon from '../components/ui/Icon'
 import TextField from '../components/ui/TextField'
 import { useAuth } from '../lib/auth'
@@ -44,9 +44,9 @@ export default function SignInPage() {
           </Link>
         </p>
 
-        <div className="flex flex-col items-start gap-3 rounded-panel bg-mint-50 pt-5">
-          <Chip>SIGN IN</Chip>
-          <h1 className="text-title-lg font-extrabold text-ink text-shadow-glow sm:text-headline-sm sm:leading-normal">
+        <div className="flex flex-col items-start gap-3">
+          <Eyebrow>Sign in</Eyebrow>
+          <h1 className="text-title-lg font-extrabold text-ink sm:text-headline-sm sm:leading-normal">
             Welcome back.
           </h1>
           <p className="text-body-lg leading-[1.6] font-semibold text-primary">

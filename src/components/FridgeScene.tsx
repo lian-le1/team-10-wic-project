@@ -34,7 +34,7 @@ export default function FridgeScene({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('relative overflow-hidden rounded-card border border-mint-line bg-white px-4 pt-8 pb-6', className)}
+      className={cn('relative rounded-card border border-mint-line bg-white px-4 pt-8 pb-6', className)}
     >
       {/* The fridge door's handle */}
       <span className="absolute top-6 right-3 h-24 w-1.5 rounded-full bg-mint-200" />
@@ -66,11 +66,10 @@ export default function FridgeScene({ className }: { className?: string }) {
             className="absolute top-1/2 block h-3.5 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary bg-primary"
           />
         ))}
-        <span className="absolute top-1/2 left-[96%] z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
-          <span className="size-6 rounded-full border-4 border-white bg-cobalt shadow-card" />
-          <span className="absolute top-full mt-2 rounded-full bg-cobalt px-3 py-0.5 text-base font-extrabold text-white">
-            Now
-          </span>
+        {/* "Now" at the strip's right end, its label kept inside the door */}
+        <span className="absolute top-1/2 right-0 z-10 size-6 -translate-y-1/2 rounded-full border-4 border-white bg-cobalt shadow-card" />
+        <span className="absolute top-full right-0 mt-3 rounded-full bg-cobalt px-3 py-0.5 text-base font-extrabold text-white">
+          Now
         </span>
       </div>
       <div className="h-10" />

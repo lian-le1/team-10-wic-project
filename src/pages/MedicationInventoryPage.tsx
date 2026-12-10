@@ -615,7 +615,8 @@ function CalendarExport({ data, medication, member }: { data: MedicationData; me
             variant="outline"
             size="xl"
             icon={<Icon src={calendarCheckIcon} />}
-            className="h-auto min-h-14 w-full py-3 text-center whitespace-normal sm:w-auto sm:self-start"
+            wrap
+            className="w-full sm:w-auto sm:self-start"
           >
             {events.length > 1 ? `Add ${timeLabel(event.time)} dose to Google Calendar` : 'Add to Google Calendar'}
             <span className="sr-only"> (opens in a new tab)</span>
@@ -627,7 +628,8 @@ function CalendarExport({ data, medication, member }: { data: MedicationData; me
           variant="outline"
           size="xl"
           icon={<Icon src={calendarDaysIcon} />}
-          className="h-auto min-h-14 w-full py-3 text-center whitespace-normal sm:w-auto sm:self-start"
+          wrap
+          className="w-full sm:w-auto sm:self-start"
         >
           Download for Apple or Outlook calendar
         </ButtonLink>
