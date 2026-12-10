@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
-import familyPhoto from '../assets/images/family-laptop.png'
+import FridgeScene from './FridgeScene'
 import Logo from './Logo'
 import Icon from './ui/Icon'
 
@@ -27,11 +27,8 @@ function WelcomePanel() {
         <p className="text-body-xl font-semibold text-primary">Take care of your loved ones from your fingertips</p>
       </div>
 
-      <img
-        src={familyPhoto}
-        alt="An older couple laughing together while looking at a laptop"
-        className="hidden aspect-488/390 w-full rounded-card border border-mint-line object-cover md:block"
-      />
+      {/* Hidden on phones so the form comes first */}
+      <FridgeScene className="hidden md:block" />
 
       <div className="flex items-center gap-3 rounded-notice border border-cornflower-300 bg-cornflower-50 p-4">
         <Icon src={shieldCheckIcon} />
