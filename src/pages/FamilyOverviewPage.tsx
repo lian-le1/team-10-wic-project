@@ -12,6 +12,7 @@ import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/Missed
 import { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
+import Capsule from '../components/ui/Capsule'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
@@ -164,6 +165,8 @@ export default function FamilyOverviewPage() {
       </section>
 
       {medications.data && <NeedsAttention data={medications.data} now={now} />}
+
+      <TodaysProgress query={medications} doses={doses} />
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <TodaysSchedule query={medications} data={medications.data} doses={doses} now={now} />
@@ -464,6 +467,55 @@ function TodaysSchedule({
           </p>
         )
       })}
+    </Card>
+  )
+}
+
+/** Each person's day as a row of capsules, one per scheduled dose, with "2 of 6 taken" under it. */
+function TodaysProgress({ query, doses }: { query: Query; doses?: Dose[] }) {
+  const { members } = useCurrentFamily()
+  const people = members.flatMap((member) => {
+    const own = doses?.filter((dose) => dose.member.id === member.id) ?? []
+    return own.length ? [{ member, doses: own }] : []
+  })
+
+  return (
+    <Card size="panel" className="gap-6">
+      <h2 className="text-title font-extrabold text-ink">Today's progress</h2>
+      {!doses ? (
+        <Waiting query={query} what="today's progress" />
+      ) : people.length === 0 ? (
+        <EmptyState>No doses are scheduled for today.</EmptyState>
+      ) : (
+        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {people.map(({ member, doses: own }) => {
+            const summary = `${own.filter((dose) => dose.status === 'taken').length} of ${own.length} taken`
+            return (
+              <li key={member.id} className="flex flex-col gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Avatar initials={initials(fullName(member))} color={member.calendarColor} size="xs" />
+                  <PersonTag name={member.firstName} color={member.calendarColor} />
+                </div>
+                <div role="group" aria-label={summary} className="flex flex-wrap items-start gap-2">
+                  {own.map((dose) =>
+                    dose.status === 'missed' ? (
+                      <span key={dose.id} className="flex flex-col items-center gap-1">
+                        <Capsule variant="missed" className="w-9" />
+                        <span className="text-micro font-extrabold text-danger-800">Missed</span>
+                      </span>
+                    ) : (
+                      <Capsule key={dose.id} variant={dose.status === 'taken' ? 'taken' : 'upcoming'} className="w-9" />
+                    ),
+                  )}
+                </div>
+                <p aria-hidden="true" className="text-title font-extrabold text-ink">
+                  {summary}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </Card>
   )
 }

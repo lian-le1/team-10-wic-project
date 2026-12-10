@@ -77,6 +77,8 @@
   /* Colors: logo */
   --color-brand-care: #69a1e4;
   --color-brand-capsule: #62b9a8;
+  /* Left half of the two-tone capsule (the right half is primary); 3.5:1 on white, enough for a shape */
+  --color-capsule-blue: #4f8fd8;
 
   /* Type scale (size + default line height) */
   --text-display: 64px;
@@ -139,6 +141,20 @@
   --shadow-button: 0 8px 20px 0 rgb(61 189 160 / 0.2);
   --shadow-pill: 0 6px 16px 0 rgb(61 189 160 / 0.2);
   --shadow-raised: 0 8px 24px 0 rgb(37 99 235 / 0.08), 0 16px 48px 0 rgb(61 189 160 / 0.09);
+
+  /* Loading: a gently pulsing capsule (static when the device prefers reduced motion) */
+  --animate-capsule-pulse: capsule-pulse 1.6s ease-in-out infinite;
+  @keyframes capsule-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.6;
+      transform: scale(0.9);
+    }
+  }
 
   /* Text shadow on large auth-screen headings */
   --text-shadow-glow: 0 4px 12px rgb(61 189 160 / 0.2);

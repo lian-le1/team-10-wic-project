@@ -1,9 +1,8 @@
 import { Link } from 'react-router'
-import pillIcon from '../assets/icons/pill-brand.svg'
 import { cn } from '../lib/cn'
-import Icon from './ui/Icon'
+import Capsule from './ui/Capsule'
 
-/** The CareCapsule mark and two-color wordmark, linking home. */
+/** The two-tone capsule mark and two-color wordmark, linking home. */
 export default function Logo({
   size = 'md',
   onMint = false,
@@ -28,7 +27,7 @@ export default function Logo({
           size === 'md' ? 'size-9 rounded-brand' : 'size-8.5 rounded-brand-sm',
         )}
       >
-        <Icon src={pillIcon} />
+        <Capsule tilt className={size === 'md' ? 'w-6' : 'w-5.5'} />
       </span>
       <span className={cn('font-extrabold', size === 'md' ? 'text-lead leading-normal' : 'text-title')}>
         <span className="text-brand-care">Care</span>
