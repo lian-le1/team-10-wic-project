@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { useMarkDoseTaken } from '../hooks/useMedications'
 import { cn } from '../lib/cn'
-import { nudgeConfirmation } from '../lib/nudge'
+import { doseNudgeMessage, nudgeConfirmation } from '../lib/nudge'
+import { useSendNudge } from '../hooks/useNudges'
 import type { Medication, Member, ScheduledDose } from '../types/models'
 import { Button } from './ui/Button'
 import { ErrorState } from './ui/QueryState'
@@ -40,7 +40,7 @@ export function MissedBadge({ size = 'md', className }: { size?: 'sm' | 'md' | '
 
 /**
  * "Mark as taken" (logged now, so it shows as taken late) and "Send a nudge"
- * (nothing is sent yet; it says so). `onTaken` runs when the button is pressed.
+ * (saved in the app for them to see; nothing is emailed or texted). `onTaken` runs when the button is pressed.
  */
 export function MissedDoseActions({
   dose,
@@ -56,7 +56,7 @@ export function MissedDoseActions({
   className?: string
 }) {
   const take = useMarkDoseTaken()
-  const [nudged, setNudged] = useState(false)
+  const nudge = useSendNudge()
   const what = `${member.firstName}'s ${formatTime(dose.dueAt)} ${medication.name} dose`
 
   return (
@@ -77,14 +77,22 @@ export function MissedDoseActions({
           variant="quiet"
           size="sm"
           aria-label={`Send ${member.firstName} a nudge about ${what}`}
-          onClick={() => setNudged(true)}
+          disabled={nudge.isPending || nudge.isSuccess}
+          onClick={() =>
+            nudge.mutate({
+              toMemberId: member.id,
+              medicationId: medication.id,
+              message: doseNudgeMessage(dose.dueAt, medication.name),
+            })
+          }
         >
-          Send a nudge
+          {nudge.isPending ? 'Sending…' : 'Send a nudge'}
         </Button>
       </div>
       {take.isError && <ErrorState message="That didn't save. Check your connection and try again." />}
+      {nudge.isError && <ErrorState message="That nudge didn't send. Check your connection and try again." />}
       <p role="status" className="rounded-brand-sm bg-mint-50 p-3 text-caption font-semibold text-ink empty:hidden">
-        {nudged && nudgeConfirmation(member.firstName)}
+        {nudge.isSuccess && nudgeConfirmation(member.firstName)}
       </p>
     </div>
   )

@@ -7,6 +7,7 @@ import { cn } from '../lib/cn'
 import { dosesOn, isActiveMedication, type DoseTaken, type MedicationData } from '../lib/medications'
 import type { Medication, Member, ScheduledDose } from '../types/models'
 import { MissedBadge } from './MissedDose'
+import NudgeBanner from './NudgeBanner'
 import PersonPicker from './PersonPicker'
 import TakenCapsule from './TakenCapsule'
 import PersonTag from './ui/PersonTag'
@@ -41,7 +42,7 @@ export default function LargeView({
   person: PersonChoice
   onChoose: (id: PersonChoice) => void
 }) {
-  const { members } = useCurrentFamily()
+  const { members, currentMember, withoutLogin } = useCurrentFamily()
   const now = useNow()
   const member = members.find((m) => m.id === person)
 
@@ -58,6 +59,9 @@ export default function LargeView({
             {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
           </p>
         </header>
+
+        {/* Nudges for the person on screen; with "Everyone", yours and those of anyone without a login */}
+        <NudgeBanner memberIds={member ? [member.id] : [currentMember.id, ...withoutLogin]} large />
 
         <PersonPicker members={members} value={person} onChange={onChoose} large />
 

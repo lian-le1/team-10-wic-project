@@ -4,6 +4,7 @@ import heartIcon from '../assets/icons/heart.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart-white.svg'
 import DoseSections from '../components/DoseSections'
 import LargeView from '../components/LargeView'
+import NudgeBanner from '../components/NudgeBanner'
 import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
 import PersonPicker from '../components/PersonPicker'
 import { RefillSoonBadge } from '../components/RefillStatus'
@@ -35,7 +36,8 @@ import {
   takenText,
   type MedicationData,
 } from '../lib/medications'
-import { nudgeConfirmation } from '../lib/nudge'
+import { checkInNudgeMessage, nudgeConfirmation } from '../lib/nudge'
+import { useSendNudge } from '../hooks/useNudges'
 import { daysLeftText, refillsDueSoon } from '../lib/refill'
 
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -116,6 +118,8 @@ export default function FamilyOverviewPage() {
       <p role="status" className="text-label font-bold text-primary empty:hidden">
         {sent && 'Your check-in was shared with your family.'}
       </p>
+
+      <NudgeBanner memberIds={[currentMember.id]} />
 
       {medications.data && <NeedsAttention data={medications.data} now={now} />}
 
@@ -442,6 +446,7 @@ const LATEST_CHECK_INS = 3
 /** Today's check-ins as a message feed, newest first: the latest 3, then "See all". `onWrite` opens the check-in form. */
 function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?: CheckIn[]; onWrite: () => void }) {
   const { members, currentMember, withoutLogin } = useCurrentFamily()
+  const nudge = useSendNudge()
   const [nudged, setNudged] = useState('')
   const [showAll, setShowAll] = useState(false)
   const newestFirst = [...(checkIns ?? [])].sort((a, b) => b.sentAt.localeCompare(a.sentAt))
@@ -519,13 +524,19 @@ function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?:
             <button
               key={member.id}
               type="button"
-              onClick={() => setNudged(member.firstName)}
+              disabled={nudge.isPending}
+              onClick={() =>
+                nudge.mutate(
+                  { toMemberId: member.id, message: checkInNudgeMessage },
+                  { onSuccess: () => setNudged(member.firstName) },
+                )
+              }
               className="self-start rounded-sm text-left text-caption font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
             >
               {member.firstName} hasn't checked in yet · Send a nudge
             </button>
           ))}
-          {/* Notifications aren't built, so say plainly that nothing was sent */}
+          {nudge.isError && <ErrorState message="That nudge didn't send. Check your connection and try again." />}
           <p role="status" className="rounded-brand-sm bg-mint-50 p-3 text-caption font-semibold text-ink empty:hidden">
             {nudged && nudgeConfirmation(nudged)}
           </p>

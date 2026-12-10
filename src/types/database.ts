@@ -420,6 +420,68 @@ export type Database = {
           },
         ]
       }
+      nudges: {
+        Row: {
+          created_at: string
+          family_id: string
+          from_member_id: string | null
+          id: string
+          medication_id: string | null
+          message: string
+          seen_at: string | null
+          to_member_id: string
+        }
+        Insert: {
+          created_at?: string
+          family_id: string
+          from_member_id?: string | null
+          id?: string
+          medication_id?: string | null
+          message: string
+          seen_at?: string | null
+          to_member_id: string
+        }
+        Update: {
+          created_at?: string
+          family_id?: string
+          from_member_id?: string | null
+          id?: string
+          medication_id?: string | null
+          message?: string
+          seen_at?: string | null
+          to_member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nudges_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nudges_from_member_id_fkey"
+            columns: ["from_member_id"]
+            isOneToOne: false
+            referencedRelation: "family_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nudges_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "medications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nudges_to_member_id_fkey"
+            columns: ["to_member_id"]
+            isOneToOne: false
+            referencedRelation: "family_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

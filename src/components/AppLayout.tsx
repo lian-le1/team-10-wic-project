@@ -13,6 +13,7 @@ import { useLargeView } from '../hooks/useLargeView'
 import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
 import Logo from './Logo'
+import NotificationBell from './NotificationBell'
 import ProfileMenu from './ProfileMenu'
 import { Button } from './ui/Button'
 import Icon from './ui/Icon'
@@ -78,6 +79,7 @@ export default function AppLayout() {
             <p className="hidden text-caption font-semibold text-primary sm:block">
               {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
             </p>
+            <NotificationBell />
             <ProfileMenu placement="dropdown" />
           </div>
         </header>

@@ -5,7 +5,15 @@ import { supabase } from '../lib/supabase'
 import { familyKey } from './useFamilyQuery'
 
 /** Every table here must be in the supabase_realtime publication (see supabase/migrations). */
-const familyTables = ['family_members', 'medications', 'dose_schedules', 'dose_logs', 'check_ins', 'health_notes']
+const familyTables = [
+  'family_members',
+  'medications',
+  'dose_schedules',
+  'dose_logs',
+  'check_ins',
+  'health_notes',
+  'nudges',
+]
 
 /**
  * Calls `onChange` shortly after rows in `tables` change, and each time the

@@ -120,3 +120,17 @@ export type CheckIn = {
   sentAt: string
   message: string
 }
+
+/** An in-app reminder from one family member to another. Nothing is emailed or texted. */
+export type Nudge = {
+  id: string
+  /** Undefined if the sender's record is gone */
+  fromMemberId?: string
+  toMemberId: string
+  medicationId?: string
+  message: string
+  /** ISO date-time */
+  createdAt: string
+  /** ISO date-time "Got it" was tapped; undefined while unseen */
+  seenAt?: string
+}
