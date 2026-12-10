@@ -1,10 +1,10 @@
+import { Link } from 'react-router'
 import arrowRightIcon from '../assets/icons/arrow-right.svg'
 import calendarCheckIcon from '../assets/icons/calendar-check.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
 import quoteIcon from '../assets/icons/quote.svg'
 import shieldCheckIcon from '../assets/icons/shield-check-cornflower.svg'
 import usersIcon from '../assets/icons/users.svg'
-import { Accordion, AccordionItem } from '../components/ui/Accordion'
 import Avatar from '../components/ui/Avatar'
 import { ButtonLink } from '../components/ui/Button'
 import Container from '../components/ui/Container'
@@ -14,6 +14,7 @@ import IconBadge from '../components/ui/IconBadge'
 import SectionHeading from '../components/ui/SectionHeading'
 import { useAuth } from '../lib/auth'
 import { cn } from '../lib/cn'
+import { textLinkClasses } from '../lib/contact'
 
 const principles = [
   { icon: calendarCheckIcon, label: 'One shared schedule' },
@@ -36,23 +37,6 @@ const steps = [
   { title: 'Find your rhythm', body: 'Follow your shared schedule and send a check-in along the way.' },
 ]
 
-const faqs = [
-  {
-    question: 'Who can join my family space?',
-    answer: "Anyone you invite. A coordinator reviews requests before new members can see your family's information.",
-  },
-  {
-    question: 'Can I be part of more than one family?',
-    answer: 'Yes. Switch family spaces from the family control in your workspace.',
-  },
-  {
-    question: 'Does CareCapsule give medical advice?',
-    answer:
-      'No. Always confirm medication details with a doctor or pharmacist. Use the care-team contact option when you have questions.',
-  },
-]
-
-// The sign-up flow doesn't exist yet, so the "create your family space" buttons have no action.
 export default function WelcomePage() {
   return (
     <>
@@ -523,8 +507,9 @@ function Privacy() {
             information — it doesn't replace advice from your doctor or pharmacist.
           </p>
         </div>
-        {/* No privacy page yet */}
-        <p className="shrink-0 text-label font-bold text-cobalt">Our approach to privacy ↗</p>
+        <Link to="/privacy" className={cn(textLinkClasses, 'shrink-0')}>
+          Our approach to privacy →
+        </Link>
       </Container>
     </section>
   )
@@ -549,28 +534,21 @@ function FamilyPerspective() {
   )
 }
 
+/** The questions live on the Help page; this points there. */
 function Faq() {
   return (
     <section aria-labelledby="faq-title">
-      <Container className="flex flex-col gap-8 py-16 lg:flex-row lg:gap-25 lg:px-30 lg:py-18">
-        <div className="flex flex-col items-start gap-4 lg:w-87.5 lg:shrink-0">
-          <Eyebrow>A few things to know</Eyebrow>
-          <h2 id="faq-title" className="text-title-lg font-extrabold text-primary sm:text-headline-sm">
-            A little clarity, <br className="hidden sm:inline" />
-            before you begin.
-          </h2>
-          {/* No help/contact page yet */}
-          <p className="text-label font-bold text-cobalt">Questions? We're here to help ↗</p>
-        </div>
-        <div className="flex-1">
-          <Accordion>
-            {faqs.map((faq) => (
-              <AccordionItem key={faq.question} title={faq.question} defaultOpen>
-                {faq.answer}
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
+      <Container className="flex flex-col items-center gap-4 py-16 text-center lg:px-30 lg:py-18">
+        <Eyebrow>A few things to know</Eyebrow>
+        <h2 id="faq-title" className="text-title-lg font-extrabold text-primary sm:text-headline-sm">
+          A little clarity, before you begin.
+        </h2>
+        <p className="max-w-162.5 text-body-lg font-semibold text-ink-muted">
+          Who can join, whether CareCapsule gives medical advice, and how to get started.
+        </p>
+        <Link to="/help" className={cn(textLinkClasses, 'text-body-lg')}>
+          Questions? We're here to help →
+        </Link>
       </Container>
     </section>
   )

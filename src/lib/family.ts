@@ -149,7 +149,20 @@ export const changeRole = (id: string, role: Role) => updateMember(id, 'approved
 /** Marks them removed: they're hidden and lose access, and their records are kept. */
 export const removeMember = (id: string) => updateMember(id, 'approved', { status: 'removed' })
 
-const calendarColors: CalendarColor[] = ['teal', 'dusk', 'bronze', 'cornflower']
+export const calendarColors: CalendarColor[] = ['teal', 'dusk', 'bronze', 'cornflower']
+
+export type Profile = { firstName: string; lastName: string; calendarColor: CalendarColor }
+
+/** Saves your own name and color. The database lets members update only their own row. */
+export async function updateProfile(memberId: string, profile: Profile) {
+  const { data, error } = await supabase
+    .from('family_members')
+    .update({ first_name: profile.firstName, last_name: profile.lastName, calendar_color: profile.calendarColor })
+    .eq('id', memberId)
+    .select('id')
+  if (error) throw error
+  if (data.length === 0) throw new NothingChanged()
+}
 
 export type NewPerson = { firstName: string; lastName: string; relationship: string }
 

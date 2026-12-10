@@ -338,7 +338,7 @@ function NeedsAttention({ data, now }: { data: MedicationData; now: Date }) {
                     to={`/medications?member=${member.id}&medication=${medication.id}`}
                     className="rounded-sm text-label font-bold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    See details ↗<span className="sr-only"> for {member.firstName}'s {medication.name}</span>
+                    See details →<span className="sr-only"> for {member.firstName}'s {medication.name}</span>
                   </Link>
                 </div>
               </li>
@@ -431,7 +431,7 @@ function TodaySection({
         )
       })}
 
-      <SectionLink to="/calendar">Open the family calendar ↗</SectionLink>
+      <SectionLink to="/calendar">Open the family calendar →</SectionLink>
     </Card>
   )
 }
@@ -522,7 +522,7 @@ function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?:
               onClick={() => setNudged(member.firstName)}
               className="self-start rounded-sm text-left text-caption font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
             >
-              {member.firstName} hasn't checked in yet · Send a nudge ↗
+              {member.firstName} hasn't checked in yet · Send a nudge
             </button>
           ))}
           {/* Notifications aren't built, so say plainly that nothing was sent */}
@@ -532,7 +532,7 @@ function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?:
         </>
       )}
 
-      <SectionLink to="/manage">See your family ↗</SectionLink>
+      <SectionLink to="/manage">See your family →</SectionLink>
     </Card>
   )
 }

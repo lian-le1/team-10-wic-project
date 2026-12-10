@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import chevronDownIcon from '../assets/icons/chevron-down.svg'
 import circleCheckIcon from '../assets/icons/circle-check.svg'
 import clockIcon from '../assets/icons/clock-cobalt.svg'
 import mailCheckIcon from '../assets/icons/mail-check.svg'
@@ -161,11 +160,9 @@ export default function RequestSentPage() {
     <div className="flex min-h-screen flex-col items-center gap-10 bg-canvas pb-10">
       <header className="flex h-16 w-full items-center justify-between px-5 md:h-24 md:px-10 lg:px-gutter">
         <Logo />
-        {/* Account menu isn't built yet, so the chevron is decorative for now. */}
         <div className="flex items-center gap-3">
           <Avatar initials={initials(request.fullName)} />
           <span className="hidden text-label font-semibold text-ink sm:inline">{request.fullName}</span>
-          <Icon src={chevronDownIcon} />
         </div>
       </header>
 
@@ -193,7 +190,7 @@ export default function RequestSentPage() {
             <Avatar initials={initials(request.familyName)} tone="blue" size="lg" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="text-base font-bold text-navy">{request.familyName}</p>
-              <p className="text-caption font-semibold text-blue-400">{request.coordinator || 'Your coordinator'} · Family coordinator</p>
+              <p className="text-caption font-semibold text-cornflower-700">{request.coordinator || 'Your coordinator'} · Family coordinator</p>
             </div>
             <Icon src={clockIcon} />
           </div>
@@ -204,7 +201,7 @@ export default function RequestSentPage() {
                 <Icon src={step.icon} />
                 <div className="flex flex-col gap-1.25">
                   <p className="text-label font-bold text-navy">{step.title}</p>
-                  <p className="text-caption leading-normal font-semibold text-blue-400">{step.detail}</p>
+                  <p className="text-caption leading-normal font-semibold text-cornflower-700">{step.detail}</p>
                 </div>
               </li>
             ))}
@@ -222,21 +219,21 @@ export default function RequestSentPage() {
               Use a different invitation code
             </Link>
             {!closed && (
-              <button type="button" onClick={cancel} disabled={busy} className={`${linkClasses} font-semibold text-blue-400`}>
+              <button type="button" onClick={cancel} disabled={busy} className={`${linkClasses} font-semibold text-cornflower-700`}>
                 Cancel request
               </button>
             )}
             <button
               type="button"
               onClick={() => supabase.auth.signOut({ scope: 'local' })}
-              className={`${linkClasses} font-semibold text-blue-400`}
+              className={`${linkClasses} font-semibold text-cornflower-700`}
             >
               Log out
             </button>
           </div>
         </Card>
 
-        <p className="text-center text-caption font-semibold text-blue-400">
+        <p className="text-center text-caption font-semibold text-cornflower-700">
           No need to keep this page open. We'll let you know when you're in.
         </p>
       </main>

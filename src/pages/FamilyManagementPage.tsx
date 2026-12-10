@@ -599,34 +599,53 @@ function InviteForm({ invitation }: { invitation: ReturnType<typeof useSendInvit
   )
 }
 
+/**
+ * The family code with a visible "Copy code" button: "Copied!" for 2 seconds, or, if the
+ * browser blocks the clipboard, the code is selected with "Press Ctrl+C to copy".
+ */
 function FamilyCode({ code, heading }: { code: string; heading: string }) {
-  const [copied, setCopied] = useState(false)
+  const [result, setResult] = useState<'copied' | 'blocked' | null>(null)
+  const codeRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (result !== 'copied') return
+    const timer = setTimeout(() => setResult(null), 2000)
+    return () => clearTimeout(timer)
+  }, [result])
 
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(code)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      setResult('copied')
     } catch {
-      // Clipboard can be blocked (e.g. insecure context); the code is still visible to copy by hand.
+      // Clipboard blocked (e.g. an insecure page): select the code so it can be copied by hand
+      const selection = window.getSelection()
+      if (codeRef.current && selection) {
+        const range = document.createRange()
+        range.selectNodeContents(codeRef.current)
+        selection.removeAllRanges()
+        selection.addRange(range)
+      }
+      setResult('blocked')
     }
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-brand border border-mint-line bg-mint-50 p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-cornflower-700">
-        <p className="text-micro font-bold">{heading}</p>
-        <p className="text-body-xl leading-normal font-extrabold break-all">{code}</p>
+    <div className="flex flex-col gap-3 rounded-brand border border-mint-line bg-mint-50 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-cornflower-700">
+          <p className="text-micro font-bold">{heading}</p>
+          <p ref={codeRef} className="text-body-xl leading-normal font-extrabold break-all select-all">
+            {code}
+          </p>
+        </div>
+        <Button variant="outline" size="md" icon={<Icon src={copyIcon} />} onClick={copyCode}>
+          Copy code
+        </Button>
       </div>
-      <button
-        type="button"
-        onClick={copyCode}
-        aria-label={copied ? 'Family code copied' : 'Copy family code'}
-        className="flex items-center gap-1.5 rounded-sm text-eyebrow font-bold text-cornflower-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cornflower-500"
-      >
-        {copied && <span aria-hidden="true">Copied</span>}
-        <Icon src={copyIcon} />
-      </button>
+      <p role="status" className="text-base font-bold text-primary-deep empty:hidden">
+        {result === 'copied' ? 'Copied!' : result === 'blocked' ? 'Press Ctrl+C to copy' : ''}
+      </p>
     </div>
   )
 }

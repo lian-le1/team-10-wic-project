@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
-import bellIcon from '../assets/icons/bell.svg'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import calendarIcon from '../assets/icons/calendar-days-teal.svg'
-import chevronDownIcon from '../assets/icons/chevron-down-sm.svg'
-import chevronsUpDownIcon from '../assets/icons/chevrons-up-down.svg'
 import clockIcon from '../assets/icons/clock.svg'
 import circleHelpIcon from '../assets/icons/circle-help.svg'
 import heartHandshakeIcon from '../assets/icons/heart-handshake.svg'
@@ -15,11 +12,8 @@ import { useCurrentFamily } from '../hooks/useCurrentFamily'
 import { useLargeView } from '../hooks/useLargeView'
 import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
-import { fullName } from '../lib/family'
-import { initials } from '../lib/initials'
-import { supabase } from '../lib/supabase'
 import Logo from './Logo'
-import Avatar from './ui/Avatar'
+import ProfileMenu from './ProfileMenu'
 import { Button } from './ui/Button'
 import Icon from './ui/Icon'
 
@@ -34,7 +28,6 @@ const navItems = [
 /** Shell for every logged-in screen: sidebar navigation, utility bar, and the page in <Outlet />. */
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { currentMember } = useCurrentFamily()
   const now = useNow()
   const largeView = useLargeView()
   const { pathname } = useLocation()
@@ -85,9 +78,7 @@ export default function AppLayout() {
             <p className="hidden text-caption font-semibold text-primary sm:block">
               {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
             </p>
-            {/* Notifications aren't built yet, so the bell is decorative for now. */}
-            <Icon src={bellIcon} />
-            <Avatar initials={initials(fullName(currentMember))} color={currentMember.calendarColor} size="xs" />
+            <ProfileMenu placement="dropdown" />
           </div>
         </header>
 
@@ -99,47 +90,22 @@ export default function AppLayout() {
   )
 }
 
-/** Signing out is enough: RequireAuth then leaves the logged-in pages. */
-function LogOutButton() {
-  const [failed, setFailed] = useState(false)
-
-  const logOut = async () => {
-    setFailed(false)
-    // 'local' signs out this browser only, not the person's other devices
-    const { error } = await supabase.auth.signOut({ scope: 'local' })
-    if (error) setFailed(true)
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Button variant="outline" size="sm" className="w-full" onClick={logOut}>
-        Log out
-      </Button>
-      <p role="alert" className="text-micro font-semibold text-ink empty:hidden">
-        {failed && "Couldn't log out. Check your connection and try again."}
-      </p>
-    </div>
-  )
-}
-
 /** Sidebar contents, shared by the desktop column and the mobile menu. `onNavigate` lets the mobile menu close itself. */
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { family, currentMember } = useCurrentFamily()
-  const currentMemberName = fullName(currentMember)
+  const { family } = useCurrentFamily()
   return (
     <div className="flex min-h-full flex-col gap-8 px-5 pt-8 pb-6">
       <Logo size="sm" to="/family" />
 
-      {/* Switching families needs Supabase; this shows the active family only for now. */}
+      {/* The active family. Belonging to more than one family isn't supported yet. */}
       <div className="flex items-center gap-2 rounded-brand-sm bg-mint-100 p-3">
         <Icon src={houseHeartIcon} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-label font-bold text-ink">{family.name}</p>
           <p className="text-tiny font-semibold text-ink-soft">
-            {family.memberIds.length} {family.memberIds.length === 1 ? 'member' : 'members'} · Switch
+            {family.memberIds.length} {family.memberIds.length === 1 ? 'member' : 'members'}
           </p>
         </div>
-        <Icon src={chevronsUpDownIcon} />
       </div>
 
       <nav aria-label="App">
@@ -175,22 +141,15 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <div className="mt-auto flex flex-col gap-5.5 pt-10">
-        {/* Help and the account menu have no pages yet. */}
-        <p className="flex items-center gap-2.5 text-caption font-semibold text-ink-soft">
+        <Link
+          to="/help"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 self-start rounded-sm text-caption font-semibold text-primary-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
           <Icon src={circleHelpIcon} />
           Help &amp; support
-        </p>
-        <div className="flex items-center gap-2.5">
-          <Avatar initials={initials(currentMemberName)} color={currentMember.calendarColor} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-caption font-bold text-ink">{currentMemberName}</p>
-            <p className="text-micro font-semibold text-ink-subtle">
-              {currentMember.role === 'coordinator' ? 'Family coordinator' : 'Family member'}
-            </p>
-          </div>
-          <Icon src={chevronDownIcon} />
-        </div>
-        <LogOutButton />
+        </Link>
+        <ProfileMenu placement="inline" />
       </div>
     </div>
   )

@@ -711,7 +711,7 @@ function SupplyRow({ medication, estimate }: { medication: Medication; estimate:
               setEditing(true)
             }}
           >
-            Update supply ↗
+            Update supply
           </button>
         )}
       </div>

@@ -1,12 +1,10 @@
+import { Link } from 'react-router'
+import { helpMailto } from '../lib/contact'
 import Logo from './Logo'
 import Container from './ui/Container'
 
-// Terms and Contact us have no pages yet, so they render as plain text for now.
-const footerLinks: { label: string; href?: string }[] = [
-  { label: 'Privacy', href: '/#privacy' },
-  { label: 'Terms' },
-  { label: 'Contact us' },
-]
+const linkClasses =
+  'rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 export default function SiteFooter() {
   return (
@@ -18,17 +16,26 @@ export default function SiteFooter() {
         </div>
 
         <ul className="flex flex-wrap gap-8 text-label font-bold text-primary">
-          {footerLinks.map((link) => (
-            <li key={link.label}>
-              {link.href ? (
-                <a href={link.href} className="underline-offset-4 hover:underline">
-                  {link.label}
-                </a>
-              ) : (
-                link.label
-              )}
-            </li>
-          ))}
+          <li>
+            <Link to="/help" className={linkClasses}>
+              Help
+            </Link>
+          </li>
+          <li>
+            <Link to="/privacy" className={linkClasses}>
+              Privacy
+            </Link>
+          </li>
+          <li>
+            <Link to="/terms" className={linkClasses}>
+              Terms
+            </Link>
+          </li>
+          <li>
+            <a href={helpMailto} className={linkClasses}>
+              Contact us
+            </a>
+          </li>
         </ul>
 
         <p className="max-w-65 text-micro leading-[1.6] font-semibold text-primary">

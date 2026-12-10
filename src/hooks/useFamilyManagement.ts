@@ -11,7 +11,9 @@ import {
   fetchMemberActivity,
   removeMember,
   saveInvitation,
+  updateProfile,
   type NewPerson,
+  type Profile,
 } from '../lib/family'
 import { useCurrentFamily } from './useCurrentFamily'
 import { familyKey } from './useFamilyQuery'
@@ -72,6 +74,12 @@ export function useAddMember() {
 export function useSendCheckIn() {
   const { currentMember } = useCurrentFamily()
   return useFamilyMutation((message: string) => addCheckIn(currentMember.id, message))
+}
+
+/** Your own first name, last name and calendar color. */
+export function useUpdateProfile() {
+  const { currentMember } = useCurrentFamily()
+  return useFamilyMutation((profile: Profile) => updateProfile(currentMember.id, profile))
 }
 
 export function useSendInvitation() {

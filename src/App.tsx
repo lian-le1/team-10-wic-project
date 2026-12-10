@@ -7,13 +7,16 @@ import Layout from './components/Layout.tsx'
 import FamilyCalendarPage from './pages/FamilyCalendarPage.tsx'
 import FamilyManagementPage from './pages/FamilyManagementPage.tsx'
 import FamilyOverviewPage from './pages/FamilyOverviewPage.tsx'
+import HelpPage from './pages/HelpPage.tsx'
 import JoinPage from './pages/JoinPage.tsx'
 import MedicationInventoryPage from './pages/MedicationInventoryPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import PrivacyPage from './pages/PrivacyPage.tsx'
 import RequestSentPage from './pages/RequestSentPage.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
 import RequireMember from './components/RequireMember.tsx'
 import SignInPage from './pages/SignInPage.tsx'
+import TermsPage from './pages/TermsPage.tsx'
 import TodayShortcut from './components/TodayShortcut.tsx'
 import WelcomePage from './pages/WelcomePage.tsx'
 
@@ -48,6 +51,10 @@ export default function App() {
 
       <Route element={<Layout />}>
         <Route index element={<WelcomePage />} />
+        {/* Public, so they work signed in or out */}
+        <Route path="help" element={<HelpPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="terms" element={<TermsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

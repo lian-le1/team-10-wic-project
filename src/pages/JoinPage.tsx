@@ -17,6 +17,10 @@ type Mode = 'join' | 'create'
 const topLinkClasses =
   'rounded-sm font-bold text-cobalt underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
+// In the terms checkbox: opens in a new tab so the half-filled form isn't lost
+const termsLinkClasses =
+  'rounded-sm font-bold text-primary-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+
 export default function JoinPage() {
   return (
     <AuthScreen>
@@ -190,7 +194,14 @@ function RegistrationForm() {
             <span aria-hidden="true" className="m-0.75 size-3 shrink-0 rounded-[3px] border-[1.7px] border-primary" />
           )}
           <span>
-            I agree to the Terms and Privacy Policy
+            I agree to the{' '}
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className={termsLinkClasses}>
+              Terms<span className="sr-only"> (opens in a new tab)</span>
+            </a>{' '}
+            and{' '}
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className={termsLinkClasses}>
+              Privacy Policy<span className="sr-only"> (opens in a new tab)</span>
+            </a>
             {mode === 'join' ? ', and understand my family coordinator will review my request.' : '.'}
           </span>
         </label>
