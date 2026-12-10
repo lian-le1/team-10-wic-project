@@ -17,6 +17,7 @@ import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import Capsule from '../components/ui/Capsule'
 import Card from '../components/ui/Card'
+import EmptyScreen from '../components/ui/EmptyScreen'
 import Icon from '../components/ui/Icon'
 import PersonTag from '../components/ui/PersonTag'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
@@ -31,6 +32,7 @@ import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
 import { fullName } from '../lib/family'
 import { initials } from '../lib/initials'
+import { personColor } from '../lib/personColor'
 import {
   dosesOn,
   isActiveMedication,
@@ -188,7 +190,14 @@ export default function FamilyOverviewPage() {
         <TodaysSchedule query={medications} data={medications.data} doses={shownDoses} person={person} now={now} />
         <div className="flex flex-col gap-5 xl:w-85 xl:shrink-0">
           <UpcomingMedications query={medications} doses={shownDoses} now={now} />
-          <FamilyCheckIns query={activity} checkIns={checkIns} />
+          <FamilyCheckIns
+            query={activity}
+            checkIns={checkIns}
+            onWrite={() => {
+              setSent(false)
+              setWriting(true)
+            }}
+          />
         </div>
       </div>
 
@@ -570,7 +579,8 @@ function UpcomingMedications({ query, doses, now }: { query: Query; doses?: Dose
   )
 }
 
-function FamilyCheckIns({ query, checkIns }: { query: Query; checkIns?: CheckIn[] }) {
+/** Today's check-ins as a message feed, newest first. `onWrite` opens the check-in form. */
+function FamilyCheckIns({ query, checkIns, onWrite }: { query: Query; checkIns?: CheckIn[]; onWrite: () => void }) {
   const { members, currentMember, withoutLogin } = useCurrentFamily()
   const [nudged, setNudged] = useState('')
   const checkedIn = new Set(checkIns?.map((c) => c.memberId))
@@ -591,28 +601,46 @@ function FamilyCheckIns({ query, checkIns }: { query: Query; checkIns?: CheckIn[
       ) : (
         <>
           {checkIns.length === 0 ? (
-            <EmptyState>No check-ins yet today.</EmptyState>
+            <EmptyScreen
+              drawing="fridge"
+              title="No check-ins yet today"
+              action={
+                <Button size="xl" onClick={onWrite}>
+                  Send a check-in
+                </Button>
+              }
+              className="py-2"
+            >
+              Let the family know how things are going. A short "all good" goes a long way.
+            </EmptyScreen>
           ) : (
-            <ul className="flex flex-col gap-5">
-              {checkIns.map((checkIn) => {
-                const member = members.find((m) => m.id === checkIn.memberId)
-                if (!member) return null
-                return (
-                  <li key={checkIn.id} className="flex items-start gap-2.5 text-caption">
-                    <Avatar initials={initials(fullName(member))} color={member.calendarColor} size="xs" />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-                      <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
-                        <PersonTag
-                          name={member.id === currentMember.id ? 'You' : member.firstName}
-                          color={member.calendarColor}
-                        />
-                        {formatTime(checkIn.sentAt)}
-                      </p>
-                      <p className="leading-normal font-semibold wrap-break-word text-ink-soft">"{checkIn.message}"</p>
-                    </div>
-                  </li>
-                )
-              })}
+            <ul className="flex flex-col gap-4">
+              {[...checkIns]
+                .sort((a, b) => b.sentAt.localeCompare(a.sentAt))
+                .map((checkIn) => {
+                  const member = members.find((m) => m.id === checkIn.memberId)
+                  if (!member) return null
+                  // Name and time in their color's shade on its tint, message in ink: both pass AA
+                  const { shade, tint } = personColor(member.calendarColor)
+                  return (
+                    <li key={checkIn.id} className="flex items-start gap-2.5">
+                      <Avatar initials={initials(fullName(member))} color={member.calendarColor} size="md" />
+                      <div
+                        style={{ backgroundColor: tint }}
+                        className="flex min-w-0 flex-1 flex-col gap-1 rounded-tile rounded-tl-sm px-4 py-3"
+                      >
+                        <p style={{ color: shade }} className="text-caption">
+                          <span className="font-extrabold">{member.id === currentMember.id ? 'You' : member.firstName}</span>
+                          <span className="font-semibold">
+                            {' · '}
+                            <time dateTime={checkIn.sentAt}>{formatTime(checkIn.sentAt)}</time>
+                          </span>
+                        </p>
+                        <p className="text-base leading-normal font-semibold wrap-break-word text-ink">{checkIn.message}</p>
+                      </div>
+                    </li>
+                  )
+                })}
             </ul>
           )}
           {waitingOn.map((member) => (

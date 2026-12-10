@@ -9,6 +9,7 @@ import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
+import EmptyScreen from '../components/ui/EmptyScreen'
 import Icon from '../components/ui/Icon'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
 import SelectField from '../components/ui/SelectField'
@@ -169,10 +170,23 @@ export default function FamilyManagementPage() {
               ))}
             </ul>
             {members.length === 1 && (
-              <EmptyState>
-                It's just you so far. Share your family code
-                {isCoordinator && ', or add a loved one who has no login'}.
-              </EmptyState>
+              <Card size="panel">
+                <EmptyScreen
+                  drawing="envelope"
+                  title="Your circle is just you so far"
+                  headingLevel={2}
+                  action={
+                    isCoordinator && (
+                      <Button size="xl" onClick={goToInvite}>
+                        Invite a family member
+                      </Button>
+                    )
+                  }
+                >
+                  Invite the people who help: siblings, a neighbor, a carer. Care is easier together.
+                  {!isCoordinator && ' Share the family code below with them.'}
+                </EmptyScreen>
+              </Card>
             )}
           </>
         )}

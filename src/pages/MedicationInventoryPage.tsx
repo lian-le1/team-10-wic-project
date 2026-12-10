@@ -18,9 +18,10 @@ import { Button, ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Chip from '../components/ui/Chip'
 import FilterPills from '../components/ui/FilterPills'
+import EmptyScreen from '../components/ui/EmptyScreen'
 import Icon from '../components/ui/Icon'
 import IconBadge from '../components/ui/IconBadge'
-import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
+import { ErrorState, LoadingState } from '../components/ui/QueryState'
 import TextField from '../components/ui/TextField'
 import { doseEvents, googleCalendarUrl, icsDataUrl, icsFileName } from '../lib/calendarExport'
 import { dateKey } from '../lib/dates'
@@ -213,22 +214,23 @@ export default function MedicationInventoryPage() {
                   onDelete={() => remove.mutate(selected.id)}
                 />
               ) : (
-                <div className="flex flex-col items-start gap-3">
-                  <EmptyState>
-                    No medications recorded{person && ` for ${person.firstName}`} yet. Use "Add medication" to record
-                    one.
-                  </EmptyState>
-                  {person && (
-                    <ButtonLink
-                      href={`/medications/summary/${person.id}`}
-                      variant="outline"
-                      size="sm"
-                      aria-label={`Doctor-visit summary for ${fullName(person)}`}
-                    >
-                      Doctor-visit summary
-                    </ButtonLink>
-                  )}
-                </div>
+                <Card size="panel" className="items-center gap-3">
+                  <EmptyScreen
+                    drawing="organizer"
+                    title={person ? `No medications for ${person.firstName} yet` : 'No medications yet'}
+                    headingLevel={2}
+                    action={
+                      <ButtonLink
+                        href={person ? `/medications/new?member=${person.id}` : '/medications/new'}
+                        size="xl"
+                      >
+                        Add your first medication
+                      </ButtonLink>
+                    }
+                  >
+                    Add the first one and CareCapsule will build the daily schedule for you.
+                  </EmptyScreen>
+                </Card>
               )}
               {person && (
                 <div className="grid gap-5 md:grid-cols-2">
