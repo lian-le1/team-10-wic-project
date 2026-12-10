@@ -8,13 +8,13 @@ import heartIcon from '../assets/icons/heart.svg'
 import menuIcon from '../assets/icons/menu-cornflower.svg'
 import messageCircleHeartIcon from '../assets/icons/message-circle-heart-white.svg'
 import pillIcon from '../assets/icons/pill-sm.svg'
+import DoseSections from '../components/DoseSections'
 import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
 import { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import Capsule from '../components/ui/Capsule'
 import Card from '../components/ui/Card'
-import Chip from '../components/ui/Chip'
 import Icon from '../components/ui/Icon'
 import PersonTag from '../components/ui/PersonTag'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/QueryState'
@@ -414,49 +414,11 @@ function TodaysSchedule({
       ) : doses.length === 0 ? (
         <EmptyState>No doses are scheduled for today.</EmptyState>
       ) : (
-        <div>
-          <div aria-hidden="true" className="hidden gap-4 pb-5 text-micro font-bold text-ink-subtle sm:flex">
-            <span className="w-20.5">TIME</span>
-            <span className="flex-1">PERSON &amp; MEDICATION</span>
-            <span className="w-22.5">STATUS</span>
-          </div>
-          <ul>
-            {doses.map((dose) => {
-              return (
-                <li key={dose.id} className="flex items-center gap-3 border-b border-primary py-3.25 sm:gap-4">
-                  <time
-                    dateTime={dose.dueAt}
-                    className="w-16 shrink-0 text-caption font-semibold text-ink-subtle sm:w-20.5"
-                  >
-                    {formatTime(dose.dueAt)}
-                  </time>
-                  {/* The first name is shown below, so the avatar can go on narrow screens to give the name room. */}
-                  <span className="hidden sm:block">
-                    <Avatar initials={initials(fullName(dose.member))} color={dose.member.calendarColor} size="sm" />
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-                    <PersonTag name={dose.member.firstName} color={dose.member.calendarColor} />
-                    <p className="text-label font-bold text-ink">
-                      {[dose.medication.name, dose.medication.strength].filter(Boolean).join(' · ')}
-                    </p>
-                    {dose.status === 'taken' && (
-                      <p className="text-micro font-semibold text-primary">{takenText(dose, members, today)}</p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 justify-end sm:w-22.5">
-                    {dose.status === 'missed' ? (
-                      <MissedBadge size="sm" />
-                    ) : (
-                      <Chip variant="tag" tone={dose.status === 'taken' ? 'mint' : 'quiet'}>
-                        {dose.status === 'taken' ? 'Taken' : dose.status === 'upcoming' ? 'Upcoming' : 'Due now'}
-                      </Chip>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
+        <DoseSections
+          doses={doses.map((dose) => ({ dose, medication: dose.medication, member: dose.member }))}
+          members={members}
+          day={today}
+        />
       )}
 
       {asNeeded.map((medication) => {

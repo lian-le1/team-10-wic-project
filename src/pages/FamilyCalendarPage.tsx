@@ -3,12 +3,12 @@ import { Link } from 'react-router'
 import chevronLeftIcon from '../assets/icons/chevron-left.svg'
 import chevronRightIcon from '../assets/icons/chevron-right.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
-import { MissedBadge, MissedDoseActions, MissedIcon } from '../components/MissedDose'
+import DoseSections from '../components/DoseSections'
+import { MissedDoseActions, MissedIcon } from '../components/MissedDose'
 import { ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
-import PersonTag from '../components/ui/PersonTag'
 import { ErrorState, LoadingState } from '../components/ui/QueryState'
 import { dateKey } from '../lib/dates'
 import type { CalendarColor, Member } from '../types/models'
@@ -16,7 +16,7 @@ import { useCurrentFamily } from '../hooks/useCurrentFamily'
 import { useMedications } from '../hooks/useMedications'
 import { useNow } from '../hooks/useNow'
 import { cn } from '../lib/cn'
-import { dosesOn, takenText, type MedicationData } from '../lib/medications'
+import { dosesOn, type MedicationData } from '../lib/medications'
 
 type View = 'month' | 'week' | 'day'
 /** 'all' or a member id */
@@ -33,7 +33,6 @@ const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 
 const sameDay = (a: Date, b: Date) => dateKey(a) === dateKey(b)
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
-const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 /** Same day of the month, `months` away, clamped so Jan 31 + 1 month → Feb 28. */
 function addMonths(date: Date, months: number) {
@@ -197,7 +196,7 @@ export default function FamilyCalendarPage() {
                     </h2>
                     <DaySummary schedule={schedule} date={selected} filter={filter} />
                   </div>
-                  <DayDoseList schedule={schedule} date={selected} filter={filter} compact />
+                  <DayDoseList schedule={schedule} date={selected} filter={filter} />
                 </Card>
                 <AsNeededNotes schedule={schedule} filter={filter} />
               </div>
@@ -406,49 +405,20 @@ function DaySummary({ schedule, date, filter }: { schedule: Schedule; date: Date
   return <p className="text-eyebrow leading-normal text-dusk">{summary}</p>
 }
 
-/** The selected day's doses. `compact` is the narrow side-panel version. */
-function DayDoseList({
-  schedule,
-  date,
-  filter,
-  compact = false,
-}: {
-  schedule: Schedule
-  date: Date
-  filter: Filter
-  compact?: boolean
-}) {
+/** The selected day's doses in Morning, Afternoon and Evening sections. */
+function DayDoseList({ schedule, date, filter }: { schedule: Schedule; date: Date; filter: Filter }) {
   const doses = visibleDoses(schedule, date, filter)
   if (doses.length === 0) return null
 
   return (
-    <ul className={cn('flex flex-col gap-5', !compact && 'sm:grid sm:grid-cols-2 lg:grid-cols-3')}>
-      {doses.map((dose) => (
-        <li key={dose.id} className="flex flex-col gap-1.5">
-          <div className="flex items-start justify-between gap-3">
-            <time dateTime={dose.dueAt} className="text-eyebrow font-bold text-primary">
-              {formatTime(dose.dueAt)}
-            </time>
-            <PersonTag name={dose.member.firstName} color={dose.member.calendarColor} />
-          </div>
-          <p className="text-caption text-ink">
-            {[dose.medication.name, dose.medication.strength].filter(Boolean).join(' · ')}
-          </p>
-          {dose.status === 'taken' ? (
-            <p className="text-micro font-bold text-primary">
-              ✓ {takenText(dose, schedule.members, dateKey(date))}
-            </p>
-          ) : dose.status === 'missed' ? (
-            <>
-              <MissedBadge size="sm" />
-              <MissedDoseActions dose={dose} medication={dose.medication} member={dose.member} className="pt-1" />
-            </>
-          ) : (
-            <p className="text-micro text-dusk">{dose.status === 'upcoming' ? 'Upcoming' : 'Due now'}</p>
-          )}
-        </li>
-      ))}
-    </ul>
+    <DoseSections
+      doses={doses.map((dose) => ({ dose, medication: dose.medication, member: dose.member }))}
+      members={schedule.members}
+      day={dateKey(date)}
+      extra={({ dose, medication, member }) =>
+        dose.status === 'missed' && <MissedDoseActions dose={dose} medication={medication} member={member} />
+      }
+    />
   )
 }
 

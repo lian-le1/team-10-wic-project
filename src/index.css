@@ -45,6 +45,14 @@
   --color-danger-400: #d0453a;
   --color-danger-800: #a11d1d;
 
+  /* Colors: time-of-day dose sections (Afternoon uses mint-50 with primary-deep). On their tint,
+     morning-800 is 6.8:1, evening-800 6.9:1, primary-deep 6.4:1 or better and ink 10:1 or better;
+     ink-soft drops to 4.1-4.3:1, so secondary text there uses the section color instead. */
+  --color-morning-50: #fff4d1;
+  --color-morning-800: #7a4a00;
+  --color-evening-50: #e9eefc;
+  --color-evening-800: #2f4f8f;
+
   /* Colors: text */
   --color-ink: #1a3d35; /* strongest headings */
   --color-ink-muted: #3a7a6a; /* supporting copy */

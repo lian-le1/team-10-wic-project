@@ -10,6 +10,7 @@ import phoneIcon from '../assets/icons/phone-white.svg'
 import pillIcon from '../assets/icons/pill-lg.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
 import stethoscopeIcon from '../assets/icons/stethoscope.svg'
+import DoseSections from '../components/DoseSections'
 import { MissedBadge, MissedDoseActions } from '../components/MissedDose'
 import RefillStatus, { RefillSoonBadge } from '../components/RefillStatus'
 import Avatar from '../components/ui/Avatar'
@@ -445,35 +446,30 @@ function MedicationDetails({
       {doses.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="text-tiny font-extrabold text-ink-subtle">TODAY'S DOSES</h3>
-          <ul className="flex flex-col gap-3">
-            {doses.map((dose) =>
+          <DoseSections
+            doses={doses.map((dose) => ({ dose, medication, member }))}
+            members={members}
+            day={today}
+            headingLevel={4}
+            extra={({ dose }) =>
               dose.status === 'missed' ? (
-                <DoseRow key={dose.id} dose={dose} medication={medication} member={member} day={today} />
+                <MissedDoseActions dose={dose} medication={medication} member={member} />
               ) : (
-                <li key={dose.id} className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-label font-semibold text-ink">
-                    {formatTime(dose.dueAt)} ·{' '}
-                    {dose.status === 'taken'
-                      ? `${dose.late ? 'Taken late' : 'Taken'} at ${formatTime(dose.takenAt!)}`
-                      : dose.status === 'upcoming'
-                        ? 'Upcoming'
-                        : 'Due now'}
-                  </p>
-                  {dose.status !== 'taken' && (
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      disabled={take.isPending}
-                      aria-label={`Mark the ${formatTime(dose.dueAt)} dose as taken`}
-                      onClick={() => take.mutate({ medicationId: medication.id, dueAt: dose.dueAt })}
-                    >
-                      Mark as taken
-                    </Button>
-                  )}
-                </li>
-              ),
-            )}
-          </ul>
+                dose.status !== 'taken' && (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    className="self-start"
+                    disabled={take.isPending}
+                    aria-label={`Mark the ${formatTime(dose.dueAt)} dose as taken`}
+                    onClick={() => take.mutate({ medicationId: medication.id, dueAt: dose.dueAt })}
+                  >
+                    Mark as taken
+                  </Button>
+                )
+              )
+            }
+          />
           {take.isError && <ErrorState message={saveFailed} />}
         </div>
       )}
