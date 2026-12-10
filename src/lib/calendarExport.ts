@@ -134,3 +134,28 @@ export const icsDataUrl = (events: DoseEvent[]) => `data:text/calendar;charset=u
 /** e.g. "metformin-calendar.ics" */
 export const icsFileName = (medication: Medication) =>
   `${medication.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'medication'}-calendar.ics`
+
+/**
+ * Every scheduled dose time of `memberId`'s medications (or everyone's when it is 'all'), as
+ * repeating events for one .ics file. Each ends on its medication's end date.
+ */
+export function familyDoseEvents(
+  data: { medications: Medication[]; schedules: DoseSchedule[] },
+  members: Member[],
+  memberId: string,
+): DoseEvent[] {
+  return data.medications.flatMap((medication) => {
+    const member = members.find((m) => m.id === medication.memberId)
+    if (!member || (memberId !== 'all' && member.id !== memberId)) return []
+    return doseEvents(medication, member, data.schedules)
+  })
+}
+
+/** The repeating event for one dose time ("HH:MM") of a medication, if it is still scheduled. */
+export function doseEventAt(medication: Medication, member: Member, schedules: DoseSchedule[], time: string) {
+  return doseEvents(medication, member, schedules).find((event) => event.time === time)
+}
+
+/** e.g. "dad-medication-schedule.ics" or "family-medication-schedule.ics" */
+export const scheduleFileName = (who: string) =>
+  `${who.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'family'}-medication-schedule.ics`

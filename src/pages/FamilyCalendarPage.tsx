@@ -3,15 +3,20 @@ import { Link } from 'react-router'
 import chevronLeftIcon from '../assets/icons/chevron-left.svg'
 import chevronRightIcon from '../assets/icons/chevron-right.svg'
 import plusIcon from '../assets/icons/plus-white.svg'
+import calendarDaysIcon from '../assets/icons/calendar-days-teal.svg'
+import downloadIcon from '../assets/icons/download-white.svg'
 import DoseSections from '../components/DoseSections'
+import PersonPicker from '../components/PersonPicker'
 import { MissedDoseActions, MissedIcon } from '../components/MissedDose'
-import { ButtonLink } from '../components/ui/Button'
+import { Button, ButtonLink } from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import FilterPills from '../components/ui/FilterPills'
 import Icon from '../components/ui/Icon'
 import { ErrorState, LoadingState } from '../components/ui/QueryState'
 import { dateKey } from '../lib/dates'
-import type { CalendarColor, Member } from '../types/models'
+import type { CalendarColor, DoseSchedule, Medication, Member, ScheduledDose } from '../types/models'
+import type { PersonChoice } from '../hooks/useLargeView'
+import { doseEventAt, familyDoseEvents, googleCalendarUrl, icsDataUrl, scheduleFileName } from '../lib/calendarExport'
 import { useCurrentFamily } from '../hooks/useCurrentFamily'
 import { useMedications } from '../hooks/useMedications'
 import { useNow } from '../hooks/useNow'
@@ -28,6 +33,8 @@ const dotClasses: Record<CalendarColor, string> = {
   bronze: 'bg-bronze',
   cornflower: 'bg-cornflower-400',
 }
+
+const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 
@@ -76,6 +83,7 @@ export default function FamilyCalendarPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [view, setView] = useState<View>('month')
   const [selected, setSelected] = useState(() => new Date())
+  const [exporting, setExporting] = useState(false)
   // Ticks each minute, so "today" and taken doses stay current
   const today = useNow()
   const schedule: Schedule | undefined = data && { data, members, now: today }
@@ -107,14 +115,30 @@ export default function FamilyCalendarPage() {
           </h1>
           <p className="text-label leading-[1.6] text-ink-soft">A shared view of your family's medication schedule.</p>
         </div>
-        <ButtonLink
-          href={filter === 'all' ? '/medications/new' : `/medications/new?member=${filter}`}
-          size="md"
-          icon={<Icon src={plusIcon} />}
-          className="shadow-button"
-        >
-          Add medication
-        </ButtonLink>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="outline"
+            size="md"
+            icon={<Icon src={calendarDaysIcon} />}
+            aria-expanded={exporting}
+            aria-controls="calendar-export-panel"
+            onClick={() => setExporting((value) => !value)}
+          >
+            Add to your calendar
+          </Button>
+          <ButtonLink
+            href={filter === 'all' ? '/medications/new' : `/medications/new?member=${filter}`}
+            size="md"
+            icon={<Icon src={plusIcon} />}
+            className="shadow-button"
+          >
+            Add medication
+          </ButtonLink>
+        </div>
+      </div>
+
+      <div id="calendar-export-panel" hidden={!exporting}>
+        {exporting && <CalendarExportPanel data={data} members={members} initial={filter} />}
       </div>
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -415,10 +439,94 @@ function DayDoseList({ schedule, date, filter }: { schedule: Schedule; date: Dat
       doses={doses.map((dose) => ({ dose, medication: dose.medication, member: dose.member }))}
       members={schedule.members}
       day={dateKey(date)}
-      extra={({ dose, medication, member }) =>
-        dose.status === 'missed' && <MissedDoseActions dose={dose} medication={medication} member={member} />
-      }
+      extra={({ dose, medication, member }) => (
+        <>
+          {dose.status === 'missed' && <MissedDoseActions dose={dose} medication={medication} member={member} />}
+          <GoogleCalendarLink dose={dose} medication={medication} member={member} schedules={schedule.data.schedules} />
+        </>
+      )}
     />
+  )
+}
+
+/** Opens Google Calendar's event page prefilled with this dose time, repeating daily. */
+function GoogleCalendarLink({
+  dose,
+  medication,
+  member,
+  schedules,
+}: {
+  dose: ScheduledDose
+  medication: Medication
+  member: Member
+  schedules: DoseSchedule[]
+}) {
+  const due = new Date(dose.dueAt)
+  const time = `${String(due.getHours()).padStart(2, '0')}:${String(due.getMinutes()).padStart(2, '0')}`
+  const event = doseEventAt(medication, member, schedules, time)
+  // Nothing to add once the medication has ended
+  if (!event) return null
+  return (
+    <a
+      href={googleCalendarUrl(event)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="self-start rounded-sm text-base font-bold text-ink underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      Add to Google Calendar
+      <span className="sr-only">
+        : {member.firstName}'s {medication.name} at {formatTime(dose.dueAt)}, daily (opens in a new tab)
+      </span>
+    </a>
+  )
+}
+
+/**
+ * "Add to your calendar": choose a person or everyone, then download one .ics file with all
+ * their scheduled dose times as repeating events (ending on each medication's end date,
+ * label directions in the description).
+ */
+function CalendarExportPanel({
+  data,
+  members,
+  initial,
+}: {
+  data?: MedicationData
+  members: Member[]
+  initial: Filter
+}) {
+  const [person, setPerson] = useState<PersonChoice>(initial)
+  const chosen = members.find((m) => m.id === person)
+  const who = chosen ? chosen.firstName : 'everyone'
+  const events = data ? familyDoseEvents(data, members, person) : []
+
+  return (
+    <Card size="panel" className="gap-5">
+      <h2 className="text-title font-extrabold text-ink">Add to your calendar</h2>
+      <PersonPicker members={members} value={person} onChange={setPerson} />
+      {!data ? (
+        <p className="text-base font-semibold text-ink">Loading the schedule…</p>
+      ) : events.length === 0 ? (
+        <p className="text-base font-semibold text-ink">No scheduled dose times for {who} to add.</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-base leading-normal font-semibold text-ink">
+            One file with {events.length} daily {events.length === 1 ? 'reminder' : 'reminders'} for {who}. Each
+            repeats until its medication's end date, with the label directions included.
+          </p>
+          <ButtonLink
+            href={icsDataUrl(events)}
+            download={scheduleFileName(chosen ? chosen.firstName : 'family')}
+            size="md"
+            icon={<Icon src={downloadIcon} />}
+            className="self-start"
+          >
+            Download calendar file (.ics)
+          </ButtonLink>
+          <p className="text-base font-semibold text-ink">In Google Calendar: Settings → Import</p>
+        </div>
+      )}
+    </Card>
   )
 }
 
