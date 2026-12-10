@@ -22,6 +22,12 @@ CareCapsule is a family caregiving app that helps families coordinate medication
 - `public/` — static assets served as-is
 - `reference/original-index.html` — a teammate's earlier static HTML version, kept for reference only; it is not part of the build
 
+## Demo data
+
+- `supabase/seed/demo_family.sql` builds "Morgan family (demo)" (invite code `DEMO-MORGAN`): Emma (coordinator) and Leo log in as `emma.demo@carecapsule.test` and `leo.demo@carecapsule.test`; Dad and Mum have no login. It has 30 days of dose history, today's doses with one left missed, Metformin at "Refill soon", check-ins, health notes and care contacts. Everything is invented
+- To reset it, run the whole file again in the Supabase SQL editor (or with the Supabase MCP `execute_sql`). It deletes that family and everything in it, then rebuilds it with dates relative to now(), so run it shortly before a demo. It never creates or changes auth users; the two logins must already exist
+- Dose times are local to the browser: set `demo_tz` at the top of the file to the presenting computer's time zone (default `America/Los_Angeles`). Today's missed dose is Mum's 12 PM Iron after 12:30 PM, her 9 AM Vitamin D3 between 9:30 and 12:30, and none before 9:30 AM
+
 ## Commands
 
 - `npm run dev` — start the dev server
