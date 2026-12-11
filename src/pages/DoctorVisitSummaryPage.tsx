@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { ErrorState, LoadingState } from '../components/ui/QueryState'
@@ -9,11 +9,13 @@ import { cn } from '../lib/cn'
 import { doseHistory, HISTORY_DAYS, historyStart } from '../lib/doseHistory'
 import { fullName } from '../lib/family'
 import { isActiveMedication, MISSED_AFTER_MINUTES, scheduleLabel, type MedicationData } from '../lib/medications'
+import { createSummaryPdf, summaryFileName } from '../lib/summaryPdf'
 import type { Member } from '../types/models'
 
 /**
  * One person's medications, recent doses, issues to discuss and care contacts,
- * laid out to print on letter paper (or save as PDF from the print dialog).
+ * laid out to print on letter paper. "Download PDF" builds the same summary as a PDF file
+ * (src/lib/summaryPdf.ts), downloads it and opens it in a new tab.
  * It sits outside AppLayout so there's no sidebar to hide; the buttons are print:hidden.
  */
 
@@ -50,9 +52,12 @@ export default function DoctorVisitSummaryPage() {
             <span aria-hidden="true">← </span>Back to Medication inventory
           </Link>
           {member && data && (
-            <Button size="md" onClick={() => window.print()}>
-              Print or save as PDF
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="md" variant="quiet" onClick={() => window.print()}>
+                Print
+              </Button>
+              <DownloadPdfButton data={data} member={member} now={now} />
+            </div>
           )}
         </div>
 
@@ -74,6 +79,54 @@ export default function DoctorVisitSummaryPage() {
         </article>
       </div>
     </div>
+  )
+}
+
+type PdfStatus = 'idle' | 'working' | 'done' | 'failed'
+
+/**
+ * Downloads the summary as a PDF and opens it in a new tab. The tab is opened straight away, while
+ * the click still counts, so pop-up blockers allow it; it shows the PDF once it's ready.
+ */
+function DownloadPdfButton({ data, member, now }: { data: MedicationData; member: Member; now: Date }) {
+  const [status, setStatus] = useState<PdfStatus>('idle')
+
+  async function download() {
+    setStatus('working')
+    const tab = window.open('', '_blank')
+    tab?.document.write('<title>Preparing your PDF…</title><p style="font:18px system-ui;padding:24px">Preparing your PDF…</p>')
+    try {
+      const blob = await createSummaryPdf(data, member, now)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = summaryFileName(member, now)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      if (tab) tab.location.href = url
+      // The open tab keeps its copy; free the link after the download has started
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      setStatus('done')
+    } catch {
+      tab?.close()
+      setStatus('failed')
+    }
+  }
+
+  return (
+    <>
+      <Button size="md" onClick={() => void download()} disabled={status === 'working'}>
+        {status === 'working' ? 'Preparing PDF…' : 'Download PDF'}
+      </Button>
+      <p role="status" className="w-full text-label font-semibold text-ink-soft empty:hidden sm:w-auto">
+        {status === 'done'
+          ? 'PDF downloaded and opened in a new tab.'
+          : status === 'failed'
+            ? "We couldn't make the PDF. Try again, or use Print."
+            : ''}
+      </p>
+    </>
   )
 }
 

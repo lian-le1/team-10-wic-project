@@ -232,8 +232,8 @@ function FridgeStrip() {
                   note.side === 'top' ? 'bottom-full' : 'top-full flex-col-reverse',
                 )}
               >
-                <NoteCard note={note} className="w-52" />
-                <span aria-hidden="true" className="ml-6 h-12 w-0.5 bg-mint-300" />
+                <NoteCard note={note} className="w-47" />
+                <span aria-hidden="true" className="ml-6 h-16 w-0.5 bg-mint-300" />
               </li>
             ))}
           </ol>
@@ -295,7 +295,7 @@ function NowMarker() {
       style={{ left: `${stripPercent(SAMPLE_NOW_MINUTES)}%` }}
       className="absolute top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
     >
-      <span className="absolute bottom-full mb-3 rounded-full bg-cobalt px-3 py-0.5 text-base font-extrabold text-white">
+      <span className="absolute bottom-full mb-2 rounded-full bg-cobalt px-3 py-0.5 text-base font-extrabold text-white">
         Now<span className="sr-only">, {SAMPLE_NOW_LABEL}</span>
       </span>
       <span aria-hidden="true" className="size-8 rounded-full border-4 border-white bg-cobalt shadow-card" />
