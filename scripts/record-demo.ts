@@ -11,7 +11,8 @@
  *   America/Los_Angeles); the browsers use it, so dose times match whatever this computer's zone is.
  * - For the Google Calendar shot, run npm run demo:google-login once (saves
  *   demo-video/google-state.json). Without it, or if Google shows its sign-in page anyway, the
- *   video uses demo-video/shot9.mp4 if you recorded one, else it skips Google's page.
+ *   video uses demo-video/shot9.mp4 (a hand recording of the Google Calendar shot) if there is
+ *   one, else it skips Google's page.
  *
  * How it's made: Emma's tab is one continuous take, from the Welcome page to logging out. Leo's
  * browser and the Google Calendar tab record alongside it, and the edit crossfades (0.4 s) to
@@ -47,7 +48,12 @@ const APP_OUT = { width: FINAL.width - PANEL_WIDTH, height: FINAL.height } // 15
 const VIEWPORT = { width: 1856, height: 1302 }
 const FPS = 30
 const FADE = 0.4
+// The end card lasts up to 4 s, less if needed to keep the video to MAX_SECONDS (but at least 3 s)
 const END_CARD_SECONDS = 4
+const MIN_END_CARD_SECONDS = 3
+const MAX_SECONDS = 59.9
+// A take that runs long (the live site is slower some days) plays a little faster, up to this
+const MAX_SPEED = 1.12
 
 // App colors and fonts (src/index.css, index.html)
 const FOREST = '#163a32'
@@ -63,7 +69,9 @@ const STEPS = [
   { title: 'CareCapsule', line: "One shared place for a family's medications." },
   { title: 'Sign in', line: 'Each family member has their own private login.' },
   { title: 'Needs attention', line: 'Missed doses and low refills, flagged first.' },
+  { title: 'Check-ins', line: 'A quick update the whole family sees.' },
   { title: 'Nudges', line: 'A gentle reminder instead of a phone call.' },
+  { title: 'Notifications', line: 'Everything that needs you, in one list.' },
   { title: 'Large view', line: "A simple checklist for a parent's tablet." },
   { title: 'Live updates', line: 'Everyone sees changes instantly.' },
   { title: 'Add medication', line: 'Doses and schedules in one simple form.' },
@@ -72,7 +80,7 @@ const STEPS = [
   { title: 'Family management', line: 'Private by invitation. Coordinators approve.' },
   { title: 'Sign out', line: 'One click, from any page.' },
 ]
-const TOTAL_STEPS = STEPS.length + 1 // the end card is step 12
+const TOTAL_STEPS = STEPS.length + 1 // the end card is the last step
 
 if (!EMMA.password || !LEO.password) throw new Error('Add DEMO_EMMA_PASSWORD and DEMO_LEO_PASSWORD to .env.local')
 if (!ffmpegPath) throw new Error('ffmpeg-static has no binary for this platform')
@@ -252,7 +260,7 @@ const mouse = new WeakMap<Page, { x: number; y: number }>()
 async function glide(page: Page, x: number, y: number, ms?: number) {
   const from = mouse.get(page) ?? { x: VIEWPORT.width * 0.55, y: VIEWPORT.height * 0.45 }
   const distance = Math.hypot(x - from.x, y - from.y)
-  const duration = ms ?? Math.min(650, Math.max(320, 250 + distance * 0.3))
+  const duration = ms ?? Math.min(560, Math.max(280, 220 + distance * 0.28))
   const steps = Math.max(6, Math.round(duration / 16))
   const start = Date.now()
   for (let i = 1; i <= steps; i++) {
@@ -316,7 +324,7 @@ async function settled(page: Page, network = false) {
       { timeout: 15_000 },
     )
     .catch(() => {})
-  await page.waitForTimeout(150)
+  await page.waitForTimeout(100)
 }
 
 /* ---------- Shots: each starts at a marker and lasts at least its planned time ---------- */
@@ -570,25 +578,25 @@ async function main() {
     await sleep(page, 0.3)
 
     console.log('Recording…')
+    const CHECK_IN = 'Dropping off groceries for Mum and Dad at 5!'
     // 1. Welcome → Sign in
     let segStart = now()
     let t = now()
     mark(1, emma)
-    await sleep(page, 0.8)
+    await sleep(page, 0.7)
     await click(page, page.getByRole('banner').getByRole('link', { name: 'Sign in' }))
     await page.getByLabel('Email address').waitFor()
-    await holdUntil(page, t, 3.2, 'Shot 1')
+    await holdUntil(page, t, 2.6, 'Shot 1')
 
     // 2. Sign in as Emma
     t = now()
     mark(2, emma)
     await settled(page)
     await click(page, page.getByLabel('Email address'))
-    await type(page, EMMA.email, 32)
+    await type(page, EMMA.email, 30)
     await click(page, page.getByLabel('Password'))
-    await type(page, EMMA.password, 34)
-    await sleep(page, 0.2)
-    await holdUntil(page, t, 3.4, 'Shot 2')
+    await type(page, EMMA.password, 30)
+    await holdUntil(page, t, 2.6, 'Shot 2')
     await click(page, page.locator('form button[type="submit"]'))
 
     // 3. Family overview: Needs attention
@@ -602,55 +610,90 @@ async function main() {
     await pointAt(page, page.getByRole('heading', { name: 'Needs attention' }))
     await sleep(page, 0.2)
     await pointAt(page, page.getByText('Missed', { exact: true }).filter({ visible: true }).first())
-    await sleep(page, 0.25)
+    await sleep(page, 0.2)
     await pointAt(page, page.getByText(/Refill soon/).filter({ visible: true }).first())
-    await holdUntil(page, t, 3.8, 'Shot 3')
+    await holdUntil(page, t, 3.0, 'Shot 3')
 
-    // 4. Send a nudge on Mum's missed Iron
+    // 4. Send a check-in; it tops the Family check-ins feed
     t = now()
     mark(4, emma)
-    await click(page, nudgeButton)
-    await page.getByText(/Nudge sent to/).filter({ visible: true }).first().waitFor({ timeout: 10_000 })
-    await holdUntil(page, t, 3.2, 'Shot 4')
+    await click(page, page.getByRole('button', { name: 'Send a check-in' }).first())
+    const checkInBox = page.getByLabel('Your check-in')
+    await checkInBox.waitFor()
+    await sleep(page, 0.15)
+    await type(page, CHECK_IN, 24)
+    await click(page, page.getByRole('button', { name: 'Share check-in' }))
+    const newCheckIn = page.getByText(CHECK_IN).filter({ visible: true }).first()
+    await newCheckIn.waitFor({ timeout: 15_000 })
+    await settled(page)
+    await pointAt(page, newCheckIn)
+    await sleep(page, 0.3)
+    await holdUntil(page, t, 4.0, 'Shot 4')
 
-    // 5. Large view for Mum: the nudge banner, then tick her Iron
+    // 5. Send a nudge on Mum's missed Iron
     t = now()
     mark(5, emma)
+    await click(page, nudgeButton)
+    await page.getByText(/Nudge sent to/).filter({ visible: true }).first().waitFor({ timeout: 10_000 })
+    await holdUntil(page, t, 2.5, 'Shot 5')
+
+    // 6. The bell: the nudge under Recent activity, the missed dose and Refill soon; then close it
+    t = now()
+    mark(6, emma)
+    const bell = page.getByRole('button', { name: /^Notifications/ })
+    await click(page, bell)
+    const recent = page.getByText(/^Recent activity/).filter({ visible: true }).first()
+    await recent.waitFor({ timeout: 10_000 })
+    await page.getByText(/^You nudged .*Iron/).filter({ visible: true }).first().waitFor({ timeout: 10_000 })
+    await pointAt(page, page.getByText(/^You nudged .*Iron/).filter({ visible: true }).first())
+    await sleep(page, 0.7)
+    await click(page, bell)
+    await holdUntil(page, t, 3.4, 'Shot 6')
+
+    // 7. Large view for Mum: the nudge banner, tick her Iron, then back to the normal overview
+    t = now()
+    mark(7, emma)
     await click(page, page.getByRole('switch', { name: 'Large view' }))
     await page.getByRole('button', { name: 'Exit large view' }).waitFor()
     await settled(page)
     await click(page, page.getByRole('radio', { name: 'Olivia' }))
     await page.getByRole('button', { name: /^Mark .*Iron.* as taken$/ }).first().waitFor()
     await settled(page)
-    await sleep(page, 0.7)
+    await sleep(page, 0.3)
     await click(page, page.getByRole('button', { name: /^Mark .*Iron.* as taken$/ }).first())
     await page.getByRole('button', { name: /^Undo/ }).first().waitFor({ timeout: 10_000 })
-    await holdUntil(page, t, 5.6, 'Shot 5')
+    // The capsule closes, then "Taken at …"
+    await sleep(page, 0.8)
+    await click(page, page.getByRole('button', { name: 'Exit large view' }))
+    await page.getByRole('switch', { name: 'Large view' }).waitFor()
+    await settled(page)
+    await sleep(page, 0.1)
     segments.push({ recorder: emma, from: segStart, to: now() })
 
-    // 6. Leo's screen: Mum's Iron already shows as taken
-    const ironTaken = leo.locator('li', { hasText: 'Iron' }).filter({ hasText: /Taken/ }).first()
+    // 8. Leo's screen: Mum's Iron taken and Emma's check-in, arrived live
+    const ironTaken = leo.locator('li', { hasText: 'Iron' }).filter({ hasText: /Taken/ }).filter({ visible: true }).first()
+    const leoCheckIn = leo.getByText(CHECK_IN).filter({ visible: true }).first()
     await ironTaken.waitFor({ timeout: 20_000 })
+    await leoCheckIn.waitFor({ timeout: 20_000 })
     await settled(leo)
-    await glide(leo, VIEWPORT.width * 0.5, VIEWPORT.height * 0.3, 50)
+    await glide(leo, VIEWPORT.width * 0.45, VIEWPORT.height * 0.3, 50)
     await sleep(leo, 0.2)
     segStart = now()
     t = now()
-    mark(6, leoRec)
-    await sleep(leo, 0.3)
-    await click(leo, leo.getByRole('radio', { name: 'Olivia' }))
-    await sleep(leo, 0.3)
-    await pointAt(leo, leo.locator('li', { hasText: 'Iron' }).filter({ hasText: /Taken/ }).filter({ visible: true }).first())
-    await holdUntil(leo, t, 3.6, 'Shot 6')
+    mark(8, leoRec)
+    await sleep(leo, 0.4)
+    await pointAt(leo, ironTaken)
+    await sleep(leo, 0.6)
+    await pointAt(leo, leoCheckIn)
+    await holdUntil(leo, t, 3.2, 'Shot 8')
     segments.push({ recorder: leoRec, from: segStart, to: now() })
     await leoRec.stop()
 
-    // 7. Back to Emma: Add medication
+    // 9. Back to Emma's normal overview: Medication inventory → Add medication
     segStart = now()
     t = now()
-    mark(7, emma)
-    await sleep(page, 0.2)
-    await click(page, page.getByRole('button', { name: 'Exit large view' }))
+    mark(9, emma)
+    await sleep(page, 0.3)
     await click(page, page.getByRole('navigation').getByRole('link', { name: 'Medication inventory' }).first())
     await settled(page)
     await click(page, page.getByRole('link', { name: 'Add medication' }).filter({ visible: true }).first())
@@ -658,41 +701,37 @@ async function main() {
     await settled(page)
     // Field to field with Tab, as a person filling it in would
     await click(page, page.getByLabel('Medication name *'))
-    await type(page, 'Vitamin B12', 36)
+    await type(page, 'Vitamin B12', 30)
     await page.keyboard.press('Tab')
-    await type(page, '1000 mcg', 36)
+    await type(page, '1000 mcg', 30)
     await page.keyboard.press('Tab')
     const person = page.getByLabel('Family member *')
     const davidValue = await person.locator('option', { hasText: 'David' }).first().getAttribute('value')
-    await sleep(page, 0.15)
+    await sleep(page, 0.1)
     await person.selectOption(davidValue!)
-    await sleep(page, 0.35)
-    await page.keyboard.press('Tab')
-    await type(page, '1 tablet', 36)
-    // Past Route and Frequency to Scheduled times
-    for (let i = 0; i < 3; i++) {
+    await sleep(page, 0.25)
+    // Past Dose, Route and Frequency to Scheduled times
+    for (let i = 0; i < 4; i++) {
       await page.keyboard.press('Tab')
-      await sleep(page, 0.06)
+      await sleep(page, 0.05)
     }
     const onTimes = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.name === 'times')
     if (!onTimes) await click(page, page.getByLabel('Scheduled times'))
     // An evening time, so the new medication shows "Coming up" rather than missed
-    await type(page, '9:00 PM', 45)
-    await sleep(page, 0.2)
+    await type(page, '9:00 PM', 38)
     await click(page, page.getByRole('button', { name: 'Save medication' }))
     await page.waitForURL(/\/medications\?/, { timeout: 20_000 })
     await page.getByRole('button', { name: /Vitamin B12/ }).first().waitFor()
     await settled(page)
-    await sleep(page, 0.4)
-    await holdUntil(page, t, 7.4, 'Shot 7')
+    await sleep(page, 0.3)
+    await holdUntil(page, t, 5.0, 'Shot 9')
 
-    // 8. Dad's Metformin (Refill soon) → Doctor-visit summary → Download PDF
+    // 10. Dad's Metformin (Refill soon) → Doctor-visit summary → Download PDF
     t = now()
-    mark(8, emma)
-    await click(page, page.getByRole('button', { name: /Metformin/ }).first())
-    await page.getByText(/Refill soon/).filter({ visible: true }).first().waitFor()
-    await settled(page)
-    await sleep(page, 0.5)
+    mark(10, emma)
+    // Dad's list already shows Metformin with "Refill soon"; his summary is under any of his medications
+    await pointAt(page, page.getByRole('button', { name: /Metformin/ }).first())
+    await sleep(page, 0.3)
     await click(page, page.getByRole('button', { name: 'More options' }))
     const summaryLink = page.getByRole('link', { name: /^Doctor-visit summary for David/ })
     await summaryLink.waitFor()
@@ -710,14 +749,14 @@ async function main() {
     await (await tab).close()
     await page.getByText('PDF downloaded and opened in a new tab.').waitFor()
     await showPdfPreview(page, preview.image, done.suggestedFilename(), preview.pages)
-    await sleep(page, 1.0)
-    await holdUntil(page, t, 6.4, 'Shot 8')
+    await sleep(page, 0.8)
+    await holdUntil(page, t, 5.0, 'Shot 10')
 
-    // 9. Family calendar → a dose's "Add to Google Calendar" → Google's event page
+    // 11. Family calendar → a dose's "Add to Google Calendar" → Google's event page
     await click(page, page.getByRole('link', { name: /Back to Medication inventory/ }))
     await settled(page)
     t = now()
-    mark(9, emma)
+    mark(11, emma)
     await click(page, page.getByRole('navigation').getByRole('link', { name: 'Family calendar' }).first())
     await settled(page)
     const googleLinks = page.getByRole('link', { name: /^Add to Google Calendar/ }).filter({ visible: true })
@@ -744,7 +783,7 @@ async function main() {
       await sleep(popup, 0.3)
       const title = popup.getByRole('textbox', { name: /title/i }).first()
       if (await title.isVisible().catch(() => false)) await pointAt(popup, title, 700)
-      await sleep(popup, 1.3)
+      await sleep(popup, 1.0)
       segments.push({ recorder: googleRec, from: segStart, to: now() })
     } else if (fs.existsSync(MANUAL_SHOT_9)) {
       segments.push({ recorder: emma, from: segStart, to: clickedAt + 0.5 })
@@ -752,35 +791,35 @@ async function main() {
       googleNote += ' Used demo-video/shot9.mp4 for it.'
     } else {
       googleNote += ' Skipped Google\'s page; the shot ends on the calendar.'
-      await holdUntil(page, t, 4.0, 'Shot 9')
+      await holdUntil(page, t, 4.0, 'Shot 11')
     }
     await googleRec.stop()
     await popup.close()
     if (signedIn || fs.existsSync(MANUAL_SHOT_9)) segStart = now()
 
-    // 10. Family management: the code, Copy code, Add someone
+    // 12. Family management: the code, Copy code, Add someone
     t = now()
-    mark(10, emma)
+    mark(12, emma)
     await click(page, page.getByRole('navigation').getByRole('link', { name: 'Family management' }).first())
     await page.getByRole('button', { name: 'Copy code' }).waitFor({ timeout: 20_000 })
     await settled(page)
     await click(page, page.getByRole('button', { name: 'Copy code' }))
     await page.getByText('Copied!').first().waitFor()
-    await sleep(page, 0.3)
+    await sleep(page, 0.2)
     await click(page, page.getByRole('button', { name: 'Add someone' }).filter({ visible: true }).first())
     await page.getByText('Will they use CareCapsule themselves?').waitFor()
-    await holdUntil(page, t, 4.2, 'Shot 10')
+    await holdUntil(page, t, 3.2, 'Shot 12')
 
-    // 11. Profile picture → Log out → Welcome page
+    // 13. Profile picture → Log out → Welcome page
     t = now()
-    mark(11, emma)
+    mark(13, emma)
     await click(page, page.getByRole('button', { name: /^Account menu for/ }).first())
     await click(page, page.getByRole('button', { name: 'Log out' }).filter({ visible: true }).first())
     await page.getByRole('heading', { level: 1, name: /Everyone's day/ }).waitFor({ timeout: 20_000 })
     await settled(page)
     // The Welcome page stays on screen a moment before the end card
-    await sleep(page, 1.2)
-    await holdUntil(page, t, 3.0, 'Shot 11')
+    await sleep(page, 1.0)
+    await holdUntil(page, t, 3.0, 'Shot 13')
     segments.push({ recorder: emma, from: segStart, to: now() })
     await emma.stop()
   } finally {
@@ -816,16 +855,19 @@ function stitch(segments: Segment[], graphics: { background: string; texts: stri
     starts.push(i === 0 ? 0 : length - FADE)
     length = i === 0 ? clip.duration : length + clip.duration - FADE
   })
-  const appLength = length
+  // Faster playback when needed to fit MAX_SECONDS with a full-length end card
+  const speed = Math.max(1, Math.min(MAX_SPEED, length / (MAX_SECONDS + FADE - END_CARD_SECONDS)))
+  const appLength = length / speed
 
   // Each step's start time in the final video
   const stepStart = (marker: Marker) => {
     const i = segments.findIndex((s) => s.recorder === marker.recorder && marker.t >= s.from - 0.05 && marker.t <= s.to)
     if (i === -1) throw new Error(`Step ${marker.step} isn't in the edit`)
-    return starts[i] + Math.max(0, marker.t - segments[i].from)
+    return (starts[i] + Math.max(0, marker.t - segments[i].from)) / speed
   }
   const times = markers.map((m) => ({ step: m.step, at: stepStart(m) })).sort((a, b) => a.step - b.step)
-  const total = appLength - FADE + END_CARD_SECONDS
+  const endCard = Math.max(MIN_END_CARD_SECONDS, Math.min(END_CARD_SECONDS, MAX_SECONDS - (appLength - FADE)))
+  const total = appLength - FADE + endCard
 
   const inputs: string[] = []
   clips.forEach((clip) => inputs.push('-i', clip.out))
@@ -834,7 +876,7 @@ function stitch(segments: Segment[], graphics: { background: string; texts: stri
   const textIndex = bgIndex + 1
   graphics.texts.forEach((file) => inputs.push('-loop', '1', '-framerate', String(FPS), '-t', appLength.toFixed(3), '-i', file))
   const endIndex = textIndex + graphics.texts.length
-  inputs.push('-loop', '1', '-framerate', String(FPS), '-t', String(END_CARD_SECONDS), '-i', graphics.endCard)
+  inputs.push('-loop', '1', '-framerate', String(FPS), '-t', endCard.toFixed(3), '-i', graphics.endCard)
 
   const filters: string[] = []
   // App track
@@ -846,7 +888,7 @@ function stitch(segments: Segment[], graphics: { background: string; texts: stri
     running += clips[i].duration - FADE
     last = label
   }
-  filters.push(`${last}settb=AVTB,format=yuv420p[app]`)
+  filters.push(`${last}setpts=PTS/${speed.toFixed(5)},fps=${FPS},settb=AVTB,format=yuv420p[app]`)
 
   // Panel track: each step's text fades in and rises 16px, then fades out before the next
   filters.push(`[${bgIndex}:v]format=rgba[p0]`)
@@ -880,7 +922,9 @@ function stitch(segments: Segment[], graphics: { background: string; texts: stri
 
   console.log('\nTimeline:')
   for (const { step, at } of times) console.log(`  ${formatTime(at)}  ${step}. ${STEPS[step - 1].title}`)
-  console.log(`  ${formatTime(appLength - FADE)}  12. End card`)
+  console.log(`  ${formatTime(appLength - FADE)}  ${TOTAL_STEPS}. End card`)
+  if (speed > 1) console.log(`\nThe take ran ${length.toFixed(1)} s, so the app plays at ${speed.toFixed(2)}x.`)
+  console.log(`End card: ${endCard.toFixed(1)} s`)
   console.log(`\nSaved ${path.relative(process.cwd(), OUT_FILE)} (${total.toFixed(1)} s, silent, ${FINAL.width}x${FINAL.height})`)
 }
 
