@@ -7,9 +7,10 @@ import { useNow } from '../hooks/useNow'
 import { useNudges } from '../hooks/useNudges'
 import { cn } from '../lib/cn'
 import { missedOrLateDoses } from '../lib/medications'
+import { sentNudgeText } from '../lib/nudge'
 import { daysLeftText, refillsDueSoon } from '../lib/refill'
 
-type Kind = 'missed' | 'refill' | 'checkIn' | 'request' | 'nudge'
+type Kind = 'missed' | 'refill' | 'checkIn' | 'request' | 'nudge' | 'sent'
 
 type BellItem = { key: string; kind: Kind; text: string; to: string }
 
@@ -19,7 +20,11 @@ const sections: { kind: Kind; heading: string }[] = [
   { kind: 'refill', heading: 'Refill soon' },
   { kind: 'checkIn', heading: 'New check-ins' },
   { kind: 'request', heading: 'Join requests' },
+  { kind: 'sent', heading: 'Recent activity' },
 ]
+
+/** Your own actions: listed, but never "New" and not counted in the badge */
+const isOwnActivity = (item: BellItem) => item.kind === 'sent'
 
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
@@ -55,6 +60,7 @@ function useBellItems(checkInsSince?: string): BellItem[] {
   const now = useNow()
   const memberName = (id?: string) => members.find((m) => m.id === id)?.firstName ?? 'Someone'
   const items: BellItem[] = []
+  const today = now.toDateString()
 
   for (const nudge of nudges.data ?? []) {
     if (nudge.seenAt || nudge.toMemberId !== currentMember.id) continue
@@ -66,13 +72,26 @@ function useBellItems(checkInsSince?: string): BellItem[] {
     })
   }
 
+  // Nudges you sent today, newest first: "You nudged Mum about the 12:00 PM Iron · 2:01 PM"
+  for (const nudge of nudges.data ?? []) {
+    if (nudge.fromMemberId !== currentMember.id || new Date(nudge.createdAt).toDateString() !== today) continue
+    const to = members.find((m) => m.id === nudge.toMemberId)
+    const medication = medications.data?.medications.find((m) => m.id === nudge.medicationId)
+    items.push({
+      key: `sent:${nudge.id}`,
+      kind: 'sent',
+      text: `${sentNudgeText(to?.relationship || to?.firstName || 'someone', nudge.message)} · ${formatTime(nudge.createdAt)}`,
+      to: medication ? `/medications?member=${medication.memberId}&medication=${medication.id}` : '/family',
+    })
+  }
+
   const data = medications.data
   if (data) {
     for (const dose of missedOrLateDoses(data, now)) {
       if (dose.status !== 'missed') continue
       const medication = data.medications.find((m) => m.id === dose.medicationId)
       if (!medication) continue
-      const day = new Date(dose.dueAt).toDateString() === now.toDateString() ? '' : 'Yesterday, '
+      const day = new Date(dose.dueAt).toDateString() === today ? '' : 'Yesterday, '
       items.push({
         key: `missed:${dose.id}`,
         kind: 'missed',
@@ -110,7 +129,8 @@ function useBellItems(checkInsSince?: string): BellItem[] {
 
 /**
  * The top bar's bell: a panel of missed doses, "Refill soon" medications, check-ins
- * since you last opened it, join requests (coordinators only) and nudges for you.
+ * since you last opened it, join requests (coordinators only), nudges for you and, under
+ * "Recent activity", the nudges you sent today.
  * The badge counts items you haven't seen in the panel yet; "last opened" and what
  * was seen are remembered on this device. Nothing is emailed or texted.
  */
@@ -129,7 +149,7 @@ export default function NotificationBell() {
 
   const seen = new Set(memory.seen)
   // Everything the open panel shows counts as seen
-  const unread = open ? 0 : items.filter((item) => !seen.has(item.key)).length
+  const unread = open ? 0 : items.filter((item) => !isOwnActivity(item) && !seen.has(item.key)).length
   const itemKeys = items.map((item) => item.key).join('|')
 
   // Save what the open panel shows on this device, including items arriving while it's open
@@ -244,7 +264,7 @@ export default function NotificationBell() {
                         className="flex items-start gap-2 rounded-brand-sm px-2 py-2 text-base leading-normal font-semibold break-words text-ink hover:bg-mint-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <span className="min-w-0 flex-1">
-                          {!seenBefore.has(item.key) && <span className="font-extrabold text-primary-deep">New · </span>}
+                          {!isOwnActivity(item) && !seenBefore.has(item.key) && <span className="font-extrabold text-primary-deep">New · </span>}
                           {item.text}
                         </span>
                         <span aria-hidden="true" className="font-bold text-primary-deep">

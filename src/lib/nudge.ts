@@ -12,6 +12,17 @@ export const doseNudgeMessage = (dueAt: string, medicationName: string) =>
 
 export const checkInNudgeMessage = 'Just a reminder to send the family a check-in today'
 
+/**
+ * A sent nudge as the sender's "Recent activity" shows it: "You nudged Mum about the 12:00 PM Iron",
+ * "You nudged Dad to send a check-in", or the message itself for anything else.
+ */
+export function sentNudgeText(toName: string, message: string) {
+  const dose = message.match(/^Just a reminder about your (.+)$/)
+  if (dose) return `You nudged ${toName} about the ${dose[1]}`
+  if (message === checkInNudgeMessage) return `You nudged ${toName} to send a check-in`
+  return `You nudged ${toName}: ${message}`
+}
+
 /** How far back seen nudges are kept on screen (unseen ones always are) */
 const RECENT_DAYS = 7
 
